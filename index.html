@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qz Free VN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#4b2bbf;color:#1d1440;padding:12px}
+main{max-width:720px;margin:auto;background:#fff;border-radius:20px;padding:18px}
+h1,h2{margin:6px 0 14px}
+input,select,button{font:inherit;padding:10px;border-radius:10px;border:2px solid #cfc6f5;max-width:100%}
+input:not([type=checkbox]):not([type=file]),select{width:100%;margin:4px 0}
+button{background:#ffd43b;border:0;box-shadow:0 4px 0 #c99a00;font-weight:700;cursor:pointer;margin:6px 4px 6px 0}
+button.sub{background:#ece8ff;box-shadow:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
+.q{border:2px solid #cfc6f5;border-radius:14px;padding:12px;margin:12px 0}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#f3f0ff;border:3px solid transparent;border-radius:14px;padding:8px;text-align:center;min-width:0;cursor:pointer}
+.card img{width:100%;height:140px;object-fit:contain}
+.card.sel{border-color:#4b2bbf}.card.ok{background:#b2f2bb}.card.no{background:#ffc9c9}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0}
+.fx{position:fixed;top:-40px;font-size:28px;animation:f 1.6s linear forwards;pointer-events:none}
+@keyframes f{to{transform:translateY(105vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<main id="app">Đang tải…</main>
+<script type="module">
+// DÁN CẤU HÌNH FIREBASE VÀO ĐÂY. Để null thì Qz chỉ lưu trên máy này.
+const CONFIG = null;
+
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let me=JSON.parse(localStorage.qzMe||'null'), uid, db;
+
+/* ---------- Lưu trữ ---------- */
+const all=()=>JSON.parse(localStorage.qzAll||'{}');
+const put=o=>localStorage.qzAll=JSON.stringify(o);
+let store={
+  get:async id=>all()[id],
+  list:async()=>Object.values(all()),
+  save:async(z,old)=>{const a=all(); if(old)delete a[old]; a[z.id]=z; put(a)},
+  play:async id=>{const a=all(); a[id].plays++; put(a)}
+};
+async function initCloud(){
+  const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
+  const f=A.initializeApp(CONFIG);
+  uid=(await U.signInAnonymously(U.getAuth(f))).user.uid;
+  db=F.getFirestore(f);
+  const ref=id=>F.doc(db,'quizzes',id), qref=(id,i)=>F.doc(db,'quizzes',id,'q',String(i));
+  const where=(k,v)=>F.getDocs(F.query(F.collection(db,'quizzes'),F.where(k,'==',v),F.limit(200)));
+  store={
+    async get(id){
+      const s=await F.getDoc(ref(id)); if(!s.exists())return;
+      const z=s.data();
+      z.qs=await Promise.all([...Array(z.n)].map(async(_,i)=>(await F.getDoc(qref(id,i))).data()));
+      return z;
+    },
+    async list(){
+      const r=await Promise.all([where('pub',true),where('owner',uid)]);
+      return Object.values(Object.fromEntries(r.flatMap(s=>s.docs.map(d=>[d.id,d.data()]))));
+    },
+    async save(z,old,oldN){
+      const b=F.writeBatch(db), {qs,...head}=z;
+      b.set(ref(z.id),head);
+      qs.forEach((q,i)=>b.set(qref(z.id,i),q));
+      if(old){
+        for(let i=old==z.id?qs.length:0;i<oldN;i++)b.delete(qref(old,i));
+        if(old!=z.id)b.delete(ref(old));
+      }
+      await b.commit();
+    },
+    play:id=>F.updateDoc(ref(id),{plays:F.increment(1)})
+  };
+}
+
+/* ---------- Trang chủ, tên ---------- */
+function profile(){
+  app.innerHTML=`<h1>Bạn tên gì?</h1><input id="nm" maxlength="20" value="${esc(me?.name)}">
+  <select id="sx"><option value="👦">👦 Nam</option><option value="👧">👧 Nữ</option></select>
+  <button id="ok">Vào chơi</button>`;
+  if(me)$('#sx').value=me.av;
+  $('#ok').onclick=()=>{const name=$('#nm').value.trim(); if(!name)return alert('Hãy nhập tên');
+    me={name,av:$('#sx').value}; localStorage.qzMe=JSON.stringify(me); home()};
+}
+function home(){
+  history.replaceState(0,'',location.pathname);
+  app.innerHTML=`<h1>${me.av} Chào ${esc(me.name)}!</h1>
+  <button id="c">Tạo Qz</button><button id="p">Chơi Qz</button><button class="sub" id="e">Đổi tên</button>`;
+  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#e').onclick=profile;
+}
+
+/* ---------- Tạo / sửa ---------- */
+const card=()=>({img:'',name:'',ok:false});
+const question=()=>({t:'',c:[card(),card()]});
+function edit(src){
+  const z=src?structuredClone(src):{name:'',code:'#',pub:true,plays:0,qs:[question()]};
+  function draw(){
+    app.innerHTML=`<button class="sub" id="back">Trang chủ</button><h2>${src?'Sửa':'Tạo'} Qz</h2>
+    <div class="row"><label>Tên Qz<input id="zn" value="${esc(z.name)}"></label>
+    <label>Mã Qz<input id="zc" value="${esc(z.code)}" maxlength="21"></label></div>`+
+    z.qs.map((q,i)=>`<div class="q" data-q="${i}"><b>Câu ${i+1}</b>
+      <input data-k="t" placeholder="Nhập câu hỏi" value="${esc(q.t)}">
+      <select data-k="n">${[2,3,4].map(n=>`<option value="${n}" ${q.c.length==n?'selected':''}>${n} thẻ</option>`).join('')}</select>
+      <div class="cards">${q.c.map((c,j)=>`<div class="card" data-c="${j}">
+        ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<input type="file" accept="image/*" data-k="img">
+        <input data-k="name" placeholder="Tên dưới ảnh" value="${esc(c.name)}">
+        <label><input type="checkbox" data-k="ok" ${c.ok?'checked':''}> Đáp án đúng</label></div>`).join('')}</div>
+      ${z.qs.length>1?'<button class="sub" data-del>Xóa câu</button>':''}</div>`).join('')+
+    `<button class="sub" id="add">Thêm câu hỏi (${z.qs.length}/20)</button>
+    <select id="pub"><option value="1">Công khai</option><option value="" ${z.pub?'':'selected'}>Ẩn (chỉ vào bằng link)</option></select>
+    <button id="save">Lưu Qz</button>`;
+    $('#back').onclick=home;
+    $('#add').onclick=()=>{if(z.qs.length<20){z.qs.push(question());draw()}};
+    $('#save').onclick=save;
+  }
+  app.oninput=async e=>{
+    const t=e.target,k=t.dataset.k;
+    if(t.id=='zn')z.name=t.value;
+    if(t.id=='zc')z.code=t.value;
+    if(t.id=='pub')z.pub=!!t.value;
+    if(!k)return;
+    const q=z.qs[t.closest('[data-q]').dataset.q], c=q.c[t.closest('[data-c]')?.dataset.c];
+    if(k=='t')q.t=t.value;
+    else if(k=='n'){while(q.c.length<+t.value)q.c.push(card()); q.c.length=+t.value; draw()}
+    else if(k=='ok')c.ok=t.checked;
+    else if(k=='name')c.name=t.value;
+    else if(t.files[0]){try{c.img=await shrink(t.files[0]); draw()}catch{alert('Không đọc được ảnh này')}}
+  };
+  app.onclick=e=>{if(e.target.hasAttribute('data-del')){z.qs.splice(e.target.closest('[data-q]').dataset.q,1);draw()}};
+  async function save(){
+    if(!z.name.trim())return alert('Chưa có tên Qz');
+    if(!/^#[A-Za-z0-9]{1,20}$/.test(z.code))return alert('Mã: bắt đầu bằng #, chỉ chữ không dấu và số, không cách');
+    const bad=z.qs.findIndex(q=>!q.t.trim()||!q.c.some(c=>c.ok)||q.c.some(c=>!c.img&&!c.name.trim()));
+    if(bad>=0)return alert(`Câu ${bad+1}: cần câu hỏi, mỗi thẻ có ảnh hoặc tên, và ít nhất 1 đáp án đúng`);
+    const id=z.code.slice(1).toLowerCase(), btn=$('#save');
+    btn.disabled=true;
+    try{
+      if(id!=src?.id && await store.get(id))throw Error('Mã này đã có người dùng');
+      const data={...z,id,n:z.qs.length,owner:uid||'local',author:me.name};
+      await store.save(data,src?.id,src?.qs.length);
+      share(data);
+    }catch(err){alert('Chưa lưu được: '+err.message); btn.disabled=false}
+  }
+  draw();
+}
+async function shrink(file){
+  const im=await createImageBitmap(file), r=Math.min(1,400/Math.max(im.width,im.height));
+  const cv=document.createElement('canvas'); cv.width=im.width*r; cv.height=im.height*r;
+  const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height);
+  x.drawImage(im,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',.7);
+}
+function share(z){
+  app.oninput=app.onclick=null;
+  const url=location.origin+location.pathname+'?id='+z.id;
+  app.innerHTML=`<h2>Đã lưu ${esc(z.name)}</h2><input readonly value="${esc(url)}">
+  <button id="cp">Chép link</button><button id="go">Chơi thử</button><button class="sub" id="h">Trang chủ</button>`;
+  $('#cp').onclick=()=>navigator.clipboard.writeText(url).then(()=>$('#cp').textContent='Đã chép');
+  $('#go').onclick=()=>play(z.id); $('#h').onclick=home;
+}
+
+/* ---------- Tìm ---------- */
+const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase();
+async function find(){
+  app.innerHTML=`<button class="sub" id="back">Trang chủ</button><h2>Tìm Qz</h2>
+  <input id="s" placeholder="Tên Qz hoặc #mã"><button id="by">Vào bằng mã</button><div id="ls">Đang tải…</div>`;
+  $('#back').onclick=home;
+  $('#by').onclick=()=>play($('#s').value.trim().replace('#','').toLowerCase());
+  let list=[];
+  try{list=await store.list()}catch(e){alert(e.message)}
+  const show=()=>{
+    const k=plain($('#s').value.trim());
+    const r=list.filter(z=>z.pub&&plain(z.name+' #'+z.id).includes(k)).sort((a,b)=>b.plays-a.plays).slice(0,30);
+    const mine=list.filter(z=>z.owner==(uid||'local'));
+    const row=(z,m)=>`<div class="item"><span><b>${esc(z.name)}</b> #${esc(z.id)}<br>${z.plays} lượt chơi, tạo bởi ${esc(z.author)}</span>
+      <span><button data-p="${esc(z.id)}">Chơi</button>${m?`<button class="sub" data-e="${esc(z.id)}">Sửa</button>`:''}</span></div>`;
+    $('#ls').innerHTML='<h3>Nhiều người chơi nhất</h3>'+(r.map(z=>row(z)).join('')||'Chưa có Qz nào phù hợp.')+
+      (mine.length?'<h3>Qz của tôi</h3>'+mine.map(z=>row(z,1)).join(''):'');
+  };
+  $('#s').oninput=show; show();
+  $('#ls').onclick=async e=>{const {p,e:ed}=e.target.dataset; if(p)play(p); if(ed)edit(await store.get(ed))};
+}
+
+/* ---------- Chơi ---------- */
+let ac;
+function beep(notes){
+  ac??=new AudioContext();
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;
+    o.frequency.value=f; g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.2)});
+}
+function party(){
+  for(let i=0;i<30;i++){const s=document.createElement('span'); s.className='fx';
+    s.textContent=['🎉','⭐','🎈','✨'][i%4]; s.style.left=Math.random()*95+'vw'; s.style.animationDelay=Math.random()/2+'s';
+    document.body.append(s); setTimeout(()=>s.remove(),2300)}
+}
+async function play(id){
+  let z; try{z=/^[a-z0-9]+$/.test(id)&&await store.get(id)}catch(e){return alert(e.message)}
+  if(!z)return alert('Không tìm thấy Qz');
+  let i=0,score=0;
+  store.play(id).catch(()=>{});
+  function show(){
+    const q=z.qs[i], need=q.c.filter(c=>c.ok).length, pick=new Set();
+    app.innerHTML=`<p>${me.av} ${esc(me.name)}, câu ${i+1}/${z.qs.length}, ${score} điểm</p><h2>${esc(q.t)}</h2>
+    <p>Chọn ${need} đáp án</p><div class="cards">${q.c.map((c,j)=>`<button class="card" data-j="${j}">
+    ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div>${esc(c.name)}</div></button>`).join('')}</div>`;
+    let done=false;
+    app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{
+      if(done)return;
+      const j=+b.dataset.j; pick.delete(j)||pick.add(j); b.classList.toggle('sel'); beep([440]);
+      if(pick.size<need)return;
+      done=true;
+      const win=[...pick].every(j=>q.c[j].ok);
+      app.querySelectorAll('[data-j]').forEach((x,n)=>{if(q.c[n].ok)x.classList.add('ok');else if(pick.has(n))x.classList.add('no')});
+      if(win){score++;party();beep([523,659,784,1047])}else beep([300,200]);
+      setTimeout(()=>{++i<z.qs.length?show():end()},1600);
+    });
+  }
+  function end(){
+    party();
+    app.innerHTML=`<h1>${me.av} ${esc(me.name)} đúng ${score}/${z.qs.length} câu!</h1><button id="r">Chơi lại</button><button class="sub" id="h">Trang chủ</button>`;
+    $('#r').onclick=()=>play(id); $('#h').onclick=home;
+  }
+  show();
+}
+
+/* ---------- Khởi động ---------- */
+try{if(CONFIG)await initCloud()}catch(e){alert('Lỗi kết nối Firebase: '+e.message)}
+const linked=new URLSearchParams(location.search).get('id');
+if(!me){profile(); if(linked)$('#ok').addEventListener('click',()=>me&&play(linked.toLowerCase()))}
+else linked?play(linked.toLowerCase()):home();
+</script>
+</body>
+</html>
