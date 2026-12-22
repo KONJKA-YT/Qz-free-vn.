@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Qz Free VN</title>
+<title>Qz Vui Nhộn</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#4b2bbf;color:#1d1440;padding:12px}
-main{max-width:720px;margin:auto;background:#fff;border-radius:20px;padding:18px}
+body{margin:0;font-family:system-ui,sans-serif;background:#4b2bbf url(img/common.jpg) center/cover fixed;color:#1d1440;padding:12px;min-height:100vh}
+main{max-width:720px;margin:auto;background:rgba(255,255,255,.9);border-radius:20px;padding:18px}
+main.bare{max-width:960px;background:none;padding:0}
+#warn{background:#ffe066;padding:8px;text-align:center;border-radius:10px;margin:0 auto 10px;max-width:720px;font-size:14px}
 h1,h2{margin:6px 0 14px}
 input,select,button{font:inherit;padding:10px;border-radius:10px;border:2px solid #cfc6f5;max-width:100%}
 input:not([type=checkbox]):not([type=file]),select{width:100%;margin:4px 0}
 button{background:#ffd43b;border:0;box-shadow:0 4px 0 #c99a00;font-weight:700;cursor:pointer;margin:6px 4px 6px 0}
 button.sub{background:#ece8ff;box-shadow:none}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
-.q{border:2px solid #cfc6f5;border-radius:14px;padding:12px;margin:12px 0}
+.q{border:2px solid #cfc6f5;border-radius:14px;padding:12px;margin:12px 0;background:#fff}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{background:#f3f0ff;border:3px solid transparent;border-radius:14px;padding:8px;text-align:center;min-width:0;cursor:pointer}
 .card img{width:100%;height:140px;object-fit:contain}
@@ -22,17 +24,34 @@ button.sub{background:#ece8ff;box-shadow:none}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0}
 .fx{position:fixed;top:-40px;font-size:28px;animation:f 1.6s linear forwards;pointer-events:none}
 @keyframes f{to{transform:translateY(105vh) rotate(360deg)}}
+.stage{position:relative;max-width:min(100%,calc((100vh - 30px)*1.75));margin:auto}
+.stage>img{width:100%;display:block;border-radius:16px}
+.hot{position:absolute;background:none;border:0;box-shadow:none;margin:0;padding:0;font-size:0;cursor:pointer}
+.hot.vis{font-size:clamp(18px,4.5vw,36px);color:#fff;border-radius:18px;background:linear-gradient(#4aa3ff,#2563eb);box-shadow:0 5px 0 #1d4ed8}
+.hot.vis.pl{background:linear-gradient(#b266ff,#7c3aed);box-shadow:0 5px 0 #5b21b6}
+.tag{position:absolute;left:1.5%;top:3%;background:#8a5a2b;border:3px solid #e0b25e;color:#fff;border-radius:14px;padding:4px 10px;font-weight:700;font-size:clamp(12px,2.6vw,22px);max-width:30%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gear{position:absolute;right:2%;top:3%;font-size:clamp(18px,4vw,30px);padding:4px 10px;border-radius:50%;background:#fff;box-shadow:none}
+.themes img{width:100px;height:60px;object-fit:cover;border-radius:10px;border:4px solid transparent;cursor:pointer;margin:3px}
+.themes.v img{height:100px;width:80px}
+.themes img.on{border-color:#4b2bbf}
+.qp{max-width:540px;margin:auto;border-radius:20px;background-size:cover;background-position:center;padding:16px;min-height:80vh}
+.qin{background:rgba(255,255,255,.8);border-radius:16px;padding:14px}
 </style>
 </head>
 <body>
+<div id="warn" hidden>⚠️ Chưa kết nối online: Qz chỉ lưu trên máy này, người khác sẽ không chơi được.</div>
 <main id="app">Đang tải…</main>
 <script type="module">
-// DÁN CẤU HÌNH FIREBASE VÀO ĐÂY. Để null thì Qz chỉ lưu trên máy này.
+// DÁN CẤU HÌNH FIREBASE VÀO ĐÂY (thay chữ null). Chưa dán thì Qz chỉ lưu trên máy này.
 const CONFIG = null;
 
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 let me=JSON.parse(localStorage.qzMe||'null'), uid, db;
+if(me)me.wb??=0;
+if(!CONFIG)$('#warn').hidden=false;
+const view=(h,bg,bare)=>{app.oninput=app.onclick=null;app.className=bare?'bare':'';app.innerHTML=h;
+  document.body.style.backgroundImage=`url(${bg||'img/common.jpg'})`;scrollTo(0,0)};
 
 /* ---------- Lưu trữ ---------- */
 const all=()=>JSON.parse(localStorage.qzAll||'{}');
@@ -76,29 +95,80 @@ async function initCloud(){
   };
 }
 
-/* ---------- Trang chủ, tên ---------- */
-function profile(){
-  app.innerHTML=`<h1>Bạn tên gì?</h1><input id="nm" maxlength="20" value="${esc(me?.name)}">
-  <select id="sx"><option value="👦">👦 Nam</option><option value="👧">👧 Nữ</option></select>
-  <button id="ok">Vào chơi</button>`;
-  if(me)$('#sx').value=me.av;
-  $('#ok').onclick=()=>{const name=$('#nm').value.trim(); if(!name)return alert('Hãy nhập tên');
-    me={name,av:$('#sx').value}; localStorage.qzMe=JSON.stringify(me); home()};
+/* ---------- Ảnh ---------- */
+async function loadImg(file,max,dir){
+  const im=await createImageBitmap(file);
+  if(dir=='land'&&im.height>im.width)throw Error('Hãy chọn ảnh NGANG');
+  if(dir=='port'&&im.width>im.height)throw Error('Hãy chọn ảnh DỌC');
+  const r=Math.min(1,max/Math.max(im.width,im.height));
+  const cv=document.createElement('canvas'); cv.width=im.width*r; cv.height=im.height*r;
+  const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height);
+  x.drawImage(im,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',.75);
 }
+
+/* ---------- Tài khoản và cài đặt ---------- */
+function setup(first){
+  let sel=me?.wb??0, up=typeof sel=='string'?sel:'';
+  view(`<h2>${first?'Chào mừng! Tạo tài khoản của bạn':'Cài đặt'}</h2>
+  <b>1. Tên và nhân vật</b>
+  <input id="nm" maxlength="20" placeholder="Tên của bạn" value="${esc(me?.name)}">
+  <select id="sx"><option value="👦">👦 Nam</option><option value="👧">👧 Nữ</option></select>
+  <p><b>2. Chọn nền màn hình chờ</b> (có sẵn 7 nền, hoặc tải ảnh NGANG của bạn)</p>
+  <div class="themes" id="th"></div><input type="file" accept="image/*" id="upl">
+  <div><button id="ok">Lưu</button>${first?'':'<button class="sub" id="bk">Quay lại</button>'}</div>`);
+  if(me)$('#sx').value=me.av;
+  const th=()=>$('#th').innerHTML=[0,1,2,3,4,5,6].map(i=>`<img src="img/w${i+1}.jpg" data-t="${i}" class="${sel===i?'on':''}">`).join('')+
+    (up?`<img src="${esc(up)}" data-t="u" class="${typeof sel=='string'?'on':''}">`:'');
+  th();
+  $('#th').onclick=e=>{const t=e.target.dataset.t; if(t==null)return; sel=t=='u'?up:+t; th()};
+  $('#upl').onchange=async e=>{try{up=sel=await loadImg(e.target.files[0],1400,'land'); th()}catch(err){alert(err.message)}};
+  $('#ok').onclick=()=>{const name=$('#nm').value.trim(); if(!name)return alert('Hãy nhập tên');
+    me={name,av:$('#sx').value,wb:sel};
+    try{localStorage.qzMe=JSON.stringify(me)}catch{return alert('Ảnh quá nặng, hãy chọn ảnh nhỏ hơn')}
+    first&&linked?play(linked):home()};
+  if(!first)$('#bk').onclick=home;
+}
+
+/* ---------- Màn hình chờ ---------- */
 function home(){
   history.replaceState(0,'',location.pathname);
-  app.innerHTML=`<h1>${me.av} Chào ${esc(me.name)}!</h1>
-  <button id="c">Tạo Qz</button><button id="p">Chơi Qz</button><button class="sub" id="e">Đổi tên</button>`;
-  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#e').onclick=profile;
+  const custom=typeof me.wb=='string', src=custom?me.wb:`img/w${me.wb+1}.jpg`;
+  const [l,w]=me.wb===0?[13,73]:[24,59], v=custom?'vis':'';
+  view(`<div class="stage"><img src="${esc(src)}" alt="">
+    <div class="tag">${me.av} ${esc(me.name)}</div><button class="gear" id="g" aria-label="Cài đặt">⚙️</button>
+    <button class="hot ${v}" id="c" style="left:${l}%;width:${w}%;top:28%;height:26%">Tạo Qz</button>
+    <button class="hot pl ${v}" id="p" style="left:${l}%;width:${w}%;top:59%;height:32%">Chơi Qz</button></div>`,null,true);
+  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#g').onclick=()=>setup(false);
 }
 
 /* ---------- Tạo / sửa ---------- */
 const card=()=>({img:'',name:'',ok:false});
 const question=()=>({t:'',c:[card(),card()]});
 function edit(src){
-  const z=src?structuredClone(src):{name:'',code:'#',pub:true,plays:0,qs:[question()]};
+  const z=src?structuredClone(src):{name:'',code:'#',pub:true,plays:0,bg:0,qs:[question()]};
+  z.bg??=0;
+  const oninput=async e=>{
+    const t=e.target,k=t.dataset.k;
+    if(t.id=='zn')z.name=t.value;
+    if(t.id=='zc')z.code=t.value;
+    if(t.id=='pub')z.pub=!!t.value;
+    if(t.dataset.bgup!=null){try{z.bg=await loadImg(t.files[0],600,'port'); draw()}catch(err){alert(err.message)} return}
+    if(!k)return;
+    const q=z.qs[t.closest('[data-q]').dataset.q], c=q.c[t.closest('[data-c]')?.dataset.c];
+    if(k=='t')q.t=t.value;
+    else if(k=='n'){while(q.c.length<+t.value)q.c.push(card()); q.c.length=+t.value; draw()}
+    else if(k=='ok')c.ok=t.checked;
+    else if(k=='name')c.name=t.value;
+    else if(t.files[0]){try{c.img=await loadImg(t.files[0],400); draw()}catch{alert('Không đọc được ảnh này')}}
+  };
+  const onclick=e=>{
+    const d=e.target.dataset;
+    if('del' in d){z.qs.splice(e.target.closest('[data-q]').dataset.q,1);draw()}
+    if(d.bg!=null){z.bg=d.bg=='u'?z.bg:+d.bg; draw()}
+  };
   function draw(){
-    app.innerHTML=`<button class="sub" id="back">Trang chủ</button><h2>${src?'Sửa':'Tạo'} Qz</h2>
+    view(`<button class="sub" id="back">Trang chủ</button><h2>${src?'Sửa':'Tạo'} Qz</h2>
     <div class="row"><label>Tên Qz<input id="zn" value="${esc(z.name)}"></label>
     <label>Mã Qz<input id="zc" value="${esc(z.code)}" maxlength="21"></label></div>`+
     z.qs.map((q,i)=>`<div class="q" data-q="${i}"><b>Câu ${i+1}</b>
@@ -110,26 +180,17 @@ function edit(src){
         <label><input type="checkbox" data-k="ok" ${c.ok?'checked':''}> Đáp án đúng</label></div>`).join('')}</div>
       ${z.qs.length>1?'<button class="sub" data-del>Xóa câu</button>':''}</div>`).join('')+
     `<button class="sub" id="add">Thêm câu hỏi (${z.qs.length}/20)</button>
+    <div class="q"><b>Nền Qz</b> (có sẵn 7 nền, hoặc tải ảnh DỌC)
+      <div class="themes v">${[0,1,2,3,4,5,6].map(i=>`<img src="img/q${i}.jpg" data-bg="${i}" class="${z.bg===i?'on':''}">`).join('')}
+      ${typeof z.bg=='string'?`<img src="${esc(z.bg)}" data-bg="u" class="on">`:''}</div>
+      <input type="file" accept="image/*" data-bgup></div>
     <select id="pub"><option value="1">Công khai</option><option value="" ${z.pub?'':'selected'}>Ẩn (chỉ vào bằng link)</option></select>
-    <button id="save">Lưu Qz</button>`;
+    <button id="save">Lưu và xuất Qz</button>`,'img/create.jpg');
+    app.oninput=oninput; app.onclick=onclick;
     $('#back').onclick=home;
     $('#add').onclick=()=>{if(z.qs.length<20){z.qs.push(question());draw()}};
     $('#save').onclick=save;
   }
-  app.oninput=async e=>{
-    const t=e.target,k=t.dataset.k;
-    if(t.id=='zn')z.name=t.value;
-    if(t.id=='zc')z.code=t.value;
-    if(t.id=='pub')z.pub=!!t.value;
-    if(!k)return;
-    const q=z.qs[t.closest('[data-q]').dataset.q], c=q.c[t.closest('[data-c]')?.dataset.c];
-    if(k=='t')q.t=t.value;
-    else if(k=='n'){while(q.c.length<+t.value)q.c.push(card()); q.c.length=+t.value; draw()}
-    else if(k=='ok')c.ok=t.checked;
-    else if(k=='name')c.name=t.value;
-    else if(t.files[0]){try{c.img=await shrink(t.files[0]); draw()}catch{alert('Không đọc được ảnh này')}}
-  };
-  app.onclick=e=>{if(e.target.hasAttribute('data-del')){z.qs.splice(e.target.closest('[data-q]').dataset.q,1);draw()}};
   async function save(){
     if(!z.name.trim())return alert('Chưa có tên Qz');
     if(!/^#[A-Za-z0-9]{1,20}$/.test(z.code))return alert('Mã: bắt đầu bằng #, chỉ chữ không dấu và số, không cách');
@@ -146,18 +207,10 @@ function edit(src){
   }
   draw();
 }
-async function shrink(file){
-  const im=await createImageBitmap(file), r=Math.min(1,400/Math.max(im.width,im.height));
-  const cv=document.createElement('canvas'); cv.width=im.width*r; cv.height=im.height*r;
-  const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height);
-  x.drawImage(im,0,0,cv.width,cv.height);
-  return cv.toDataURL('image/jpeg',.7);
-}
 function share(z){
-  app.oninput=app.onclick=null;
   const url=location.origin+location.pathname+'?id='+z.id;
-  app.innerHTML=`<h2>Đã lưu ${esc(z.name)}</h2><input readonly value="${esc(url)}">
-  <button id="cp">Chép link</button><button id="go">Chơi thử</button><button class="sub" id="h">Trang chủ</button>`;
+  view(`<h2>Đã xuất ${esc(z.name)}</h2><p>Gửi link này cho bạn bè:</p><input readonly value="${esc(url)}">
+  <button id="cp">Chép link</button><button id="go">Chơi thử</button><button class="sub" id="h">Trang chủ</button>`,'img/create.jpg');
   $('#cp').onclick=()=>navigator.clipboard.writeText(url).then(()=>$('#cp').textContent='Đã chép');
   $('#go').onclick=()=>play(z.id); $('#h').onclick=home;
 }
@@ -165,8 +218,8 @@ function share(z){
 /* ---------- Tìm ---------- */
 const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase();
 async function find(){
-  app.innerHTML=`<button class="sub" id="back">Trang chủ</button><h2>Tìm Qz</h2>
-  <input id="s" placeholder="Tên Qz hoặc #mã"><button id="by">Vào bằng mã</button><div id="ls">Đang tải…</div>`;
+  view(`<button class="sub" id="back">Trang chủ</button><h2>Tìm Qz</h2>
+  <input id="s" placeholder="Tên Qz hoặc #mã"><button id="by">Vào bằng mã</button><div id="ls">Đang tải…</div>`,'img/find.jpg');
   $('#back').onclick=home;
   $('#by').onclick=()=>play($('#s').value.trim().replace('#','').toLowerCase());
   let list=[];
@@ -199,14 +252,16 @@ function party(){
 }
 async function play(id){
   let z; try{z=/^[a-z0-9]+$/.test(id)&&await store.get(id)}catch(e){return alert(e.message)}
-  if(!z)return alert('Không tìm thấy Qz');
+  if(!z)return alert('Không tìm thấy Qz. Nếu bạn bè gửi link mà không mở được, có thể web chưa kết nối online.');
+  const bg=typeof z.bg=='string'?z.bg:`img/q${z.bg??0}.jpg`;
+  const wrap=h=>`<div class="qp" style="background-image:url(${esc(bg)})"><div class="qin">${h}</div></div>`;
   let i=0,score=0;
   store.play(id).catch(()=>{});
   function show(){
     const q=z.qs[i], need=q.c.filter(c=>c.ok).length, pick=new Set();
-    app.innerHTML=`<p>${me.av} ${esc(me.name)}, câu ${i+1}/${z.qs.length}, ${score} điểm</p><h2>${esc(q.t)}</h2>
+    view(wrap(`<p>${me.av} ${esc(me.name)}, câu ${i+1}/${z.qs.length}, ${score} điểm</p><h2>${esc(q.t)}</h2>
     <p>Chọn ${need} đáp án</p><div class="cards">${q.c.map((c,j)=>`<button class="card" data-j="${j}">
-    ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div>${esc(c.name)}</div></button>`).join('')}</div>`;
+    ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div>${esc(c.name)}</div></button>`).join('')}</div>`),null,true);
     let done=false;
     app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{
       if(done)return;
@@ -221,7 +276,7 @@ async function play(id){
   }
   function end(){
     party();
-    app.innerHTML=`<h1>${me.av} ${esc(me.name)} đúng ${score}/${z.qs.length} câu!</h1><button id="r">Chơi lại</button><button class="sub" id="h">Trang chủ</button>`;
+    view(wrap(`<h1>${me.av} ${esc(me.name)} đúng ${score}/${z.qs.length} câu!</h1><button id="r">Chơi lại</button><button class="sub" id="h">Trang chủ</button>`),null,true);
     $('#r').onclick=()=>play(id); $('#h').onclick=home;
   }
   show();
@@ -229,9 +284,8 @@ async function play(id){
 
 /* ---------- Khởi động ---------- */
 try{if(CONFIG)await initCloud()}catch(e){alert('Lỗi kết nối Firebase: '+e.message)}
-const linked=new URLSearchParams(location.search).get('id');
-if(!me){profile(); if(linked)$('#ok').addEventListener('click',()=>me&&play(linked.toLowerCase()))}
-else linked?play(linked.toLowerCase()):home();
+const linked=(new URLSearchParams(location.search).get('id')||'').toLowerCase();
+if(!me)setup(true); else linked?play(linked):home();
 </script>
 </body>
 </html>
