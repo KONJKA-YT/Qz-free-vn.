@@ -7,44 +7,67 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;color:#1d1440;padding:12px;min-height:100vh}
-main{max-width:720px;margin:auto;background:rgba(255,255,255,.9);border-radius:20px;padding:18px}
-main.bare{max-width:960px;background:none;padding:0}
-#warn{background:#ffe066;padding:8px;text-align:center;border-radius:10px;margin:0 auto 10px;max-width:720px;font-size:14px}
-h1,h2{margin:6px 0 14px}
-input,select,button{font:inherit;padding:10px;border-radius:10px;border:2px solid #cfc6f5;max-width:100%}
-input:not([type=checkbox]):not([type=file]),select{width:100%;margin:4px 0}
-button{background:#ffd43b;border:0;box-shadow:0 4px 0 #c99a00;font-weight:700;cursor:pointer;margin:6px 4px 6px 0}
-button.sub{background:#ece8ff;box-shadow:none}
+main{max-width:740px;margin:auto;background:rgba(255,255,255,.94);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+main.bare{max-width:960px;background:none;padding:0;box-shadow:none}
+#warn{background:#ffe066;padding:8px;text-align:center;border-radius:10px;margin:0 auto 10px;max-width:740px;font-size:14px}
+h1,h2,h3{margin:6px 0 12px}
+input,select,button,textarea{font:inherit;padding:10px;border-radius:10px;border:2px solid #cfc6f5;max-width:100%}
+input:not([type=checkbox]):not([type=file]):not([type=range]),select,textarea{width:100%;margin:4px 0}
+textarea{min-height:60px;resize:vertical}
+button{background:#ffd43b;border:0;box-shadow:0 4px 0 #c99a00;font-weight:700;cursor:pointer;margin:6px 4px 6px 0;transition:transform .1s}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #c99a00}
+button.sub{background:#ece8ff;color:#2b1c66;box-shadow:none}
+button.danger{background:#ffc9c9;color:#900;box-shadow:none}
+button.okb{background:#51cf66;color:#fff;box-shadow:0 4px 0 #2b8a3e}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
 .q{border:2px solid #cfc6f5;border-radius:14px;padding:12px;margin:12px 0;background:#fff}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{background:#f3f0ff;border:3px solid transparent;border-radius:14px;padding:8px;text-align:center;min-width:0;cursor:pointer}
-.card img{width:100%;height:140px;object-fit:contain}
-.card.sel{border-color:#4b2bbf}.card.ok{background:#b2f2bb}.card.no{background:#ffc9c9}
+.card img{width:100%;height:140px;object-fit:contain;border-radius:8px}
+.card.sel{border-color:#4b2bbf}.card.ok{background:#b2f2bb;border-color:#2b8a3e}.card.no{background:#ffc9c9;border-color:#c92a2a}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0}
-.fx{position:fixed;top:-40px;font-size:28px;animation:f 1.6s linear forwards;pointer-events:none}
-@keyframes f{to{transform:translateY(105vh) rotate(360deg)}}
 .stage{position:relative;aspect-ratio:16/9;max-width:min(100%,calc((100vh - 30px)*1.78));margin:auto;border-radius:18px;overflow:hidden;background-size:cover}
 .dc{position:absolute;font-size:clamp(22px,6vw,56px);pointer-events:none;opacity:.9}
 .ttl{position:absolute;left:0;right:0;top:4%;text-align:center;color:#fff;font-weight:900;font-size:clamp(20px,5.5vw,48px);text-shadow:0 3px 0 #4b2bbf,0 0 12px rgba(0,0,0,.3)}
 .big{position:absolute;left:24%;width:52%;margin:0;color:#fff;font-size:clamp(18px,5vw,40px);border-radius:20px;background:linear-gradient(#4aa3ff,#2563eb);box-shadow:0 6px 0 #1d4ed8;padding:0}
 .big.pl{background:linear-gradient(#b266ff,#7c3aed);box-shadow:0 6px 0 #5b21b6}
-.tag{position:absolute;left:1.5%;top:3%;background:#8a5a2b;border:3px solid #e0b25e;color:#fff;border-radius:14px;padding:4px 10px;font-weight:700;font-size:clamp(12px,2.6vw,22px);max-width:30%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2}
+.tag{position:absolute;left:1.5%;top:3%;background:#8a5a2b;border:3px solid #e0b25e;color:#fff;border-radius:14px;padding:4px 10px;font-weight:700;font-size:clamp(12px,2.6vw,22px);max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2;cursor:pointer;display:flex;align-items:center;gap:6px}
+.tag img{width:1.4em;height:1.4em;border-radius:50%;object-fit:cover;border:1px solid #fff}
 .gear{position:absolute;right:2%;top:3%;font-size:clamp(18px,4vw,30px);padding:4px 10px;border-radius:50%;background:#fff;box-shadow:none;z-index:2}
 .themes{display:flex;flex-wrap:wrap}
 .sw{width:100px;height:60px;border-radius:10px;border:4px solid transparent;cursor:pointer;margin:3px;display:flex;align-items:center;justify-content:center;font-size:24px;background-size:cover;background-position:center}
 .themes.v .sw{width:70px;height:100px}
 .sw.on{border-color:#4b2bbf}
-.qp{position:relative;overflow:hidden;max-width:540px;margin:auto;border-radius:20px;padding:16px;min-height:80vh}
+.qp{position:relative;overflow:hidden;max-width:560px;margin:auto;border-radius:20px;padding:16px;min-height:80vh}
 .qp .dc{font-size:36px}
-.qin{position:relative;background:rgba(255,255,255,.82);border-radius:16px;padding:14px}
+.qin{position:relative;background:rgba(255,255,255,.88);border-radius:16px;padding:14px;z-index:2}
+.explain-box{background:#eef2ff;border-left:4px solid #4b2bbf;padding:10px;border-radius:8px;margin-top:10px;font-size:14px}
+.small-note{font-size:12px;color:#5c5470;margin-top:2px}
+/* Hồ sơ & Crop Avatar */
+.prof-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.av-circle{width:96px;height:96px;border-radius:50%;border:4px solid #4b2bbf;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:48px;background:#f3f0ff;flex-shrink:0}
+.av-circle img{width:100%;height:100%;object-fit:cover}
+.crop-wrap{position:relative;width:180px;height:180px;border-radius:50%;overflow:hidden;border:3px dashed #4b2bbf;margin:8px auto;background:#eee}
+.crop-wrap img{position:absolute;left:50%;top:50%;transform-origin:center;pointer-events:none}
+/* Hiệu ứng hạt nâng cấp */
+.fx{position:fixed;font-size:28px;pointer-events:none;z-index:9999}
+.fx.fall{top:-40px;animation:fxFall 1.7s linear forwards}
+.fx.pop{animation:fxPop 1.3s ease-out forwards}
+.fx.burst{left:50%;top:50%;animation:fxBurst 1.1s ease-out forwards}
+@keyframes fxFall{to{transform:translateY(108vh) rotate(360deg);opacity:.2}}
+@keyframes fxPop{0%{transform:scale(.2);opacity:0}40%{transform:scale(1.3);opacity:1}100%{transform:scale(.8) translateY(-30px);opacity:0}}
+@keyframes fxBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(180deg);opacity:0}}
+.trophy{font-size:76px;text-align:center;animation:fxPop 1s ease-out}
+details{border:1px solid #d9d2f5;border-radius:10px;padding:8px;margin:8px 0;background:#faf9ff}
+summary{font-weight:700;cursor:pointer}
+.end-video{width:100%;max-height:300px;border-radius:12px;background:#000;margin:8px 0}
 </style>
 </head>
 <body>
 <div id="warn" hidden>⚠️ Chưa kết nối online: Qz chỉ lưu trên máy này, người khác sẽ không chơi được.</div>
 <main id="app">Đang tải…</main>
+
 <script type="module">
-// Cấu hình Firebase của bạn
 const CONFIG = {
   apiKey: "AIzaSyDUt4GKPGLn20aIvbVZN-YNE-eL5LzMGmM",
   authDomain: "qz-free-vn.firebaseapp.com",
@@ -57,7 +80,25 @@ const CONFIG = {
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 let me=JSON.parse(localStorage.qzMe||'null'), uid, db;
-if(me)me.wb??=0;
+
+/* ---------- Nhân vật mới ---------- */
+const AVATARS = [
+  {v:'🐻', label:'🐻 Gấu nâu (Nam)'},
+  {v:'🐲', label:'🐲 Rồng (Nam)'},
+  {v:'🐏', label:'🐏 Cừu có sừng (Nam)'},
+  {v:'🐑', label:'🐑 Cừu không sừng (Nữ)'},
+  {v:'🐻‍❄️', label:'🐻‍❄️ Gấu trắng (Nữ)'},
+  {v:'🐰', label:'🐰 Thỏ (Nữ)'},
+  {v:'👻', label:'👻 Ma (Ẩn danh)'},
+  {v:'🐦‍🔥', label:'🐦‍🔥 Chim cam (Ẩn danh)'}
+];
+
+if(me){
+  me.wb??=0;
+  me.bio??='';
+  me.hideQz??=false;
+  me.joined??=new Date().toLocaleDateString('vi-VN');
+}
 if(!CONFIG)$('#warn').hidden=false;
 
 /* ---------- Nền vẽ bằng màu ---------- */
@@ -81,15 +122,19 @@ const swatch=(b,i,on,attr)=>`<div class="sw ${on?'on':''}" ${attr}="${i}" style=
 const view=(h,bg,bare)=>{app.oninput=app.onclick=null;app.className=bare?'bare':'';app.innerHTML=h;
   document.body.style.background=bg||COMMON;document.body.style.backgroundAttachment='fixed';scrollTo(0,0)};
 
-/* ---------- Lưu trữ ---------- */
+/* ---------- Lưu trữ cục bộ & IndexedDB cho video/audio lớn ---------- */
 const all=()=>JSON.parse(localStorage.qzAll||'{}');
 const put=o=>localStorage.qzAll=JSON.stringify(o);
+const mediaMem={}; // Lưu tạm URL object trong phiên
+
 let store={
   get:async id=>all()[id],
   list:async()=>Object.values(all()),
   save:async(z,old)=>{const a=all(); if(old)delete a[old]; a[z.id]=z; put(a)},
-  play:async id=>{const a=all(); a[id].plays++; put(a)}
+  play:async id=>{const a=all(); if(a[id]){a[id].plays++; put(a)}},
+  nextUserId:async()=>String(Math.floor(1000000000+Math.random()*9000000000))
 };
+
 async function initCloud(){
   const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
@@ -119,11 +164,31 @@ async function initCloud(){
       }
       await b.commit();
     },
-    play:id=>F.updateDoc(ref(id),{plays:F.increment(1)})
+    play:id=>F.updateDoc(ref(id),{plays:F.increment(1)}),
+    async nextUserId(){
+      try{
+        const cref=F.doc(db,'meta','counter');
+        let num=null;
+        await F.runTransaction(db, async tx=>{
+          const snap=await tx.get(cref);
+          const cur=snap.exists()?snap.data().count||0:0;
+          if(cur<11){
+            num=cur;
+            tx.set(cref,{count:cur+1},{merge:true});
+          }
+        });
+        if(num!==null){
+          // 11 người đầu tiên từ 0000000000 đến 1000000000
+          const first11=['0000000000','0100000000','0200000000','0300000000','0400000000','0500000000','0600000000','0700000000','0800000000','0900000000','1000000000'];
+          return first11[num];
+        }
+      }catch{}
+      return String(Math.floor(1000000000+Math.random()*9000000000));
+    }
   };
 }
 
-/* ---------- Ảnh tải lên ---------- */
+/* ---------- Xử lý ảnh / âm thanh / video tải lên ---------- */
 async function loadImg(file,max,dir){
   const im=await createImageBitmap(file);
   if(dir=='land'&&im.height>im.width)throw Error('Hãy chọn ảnh NGANG');
@@ -135,56 +200,219 @@ async function loadImg(file,max,dir){
   return cv.toDataURL('image/jpeg',.75);
 }
 
+function readFileLimit(file, maxSec, kind){
+  return new Promise((resolve,reject)=>{
+    if(!file)return resolve('');
+    const url=URL.createObjectURL(file);
+    const el=document.createElement(kind=='video'?'video':'audio');
+    el.preload='metadata';
+    el.onloadedmetadata=()=>{
+      if(el.duration>maxSec){
+        URL.revokeObjectURL(url);
+        return reject(Error(`${kind=='video'?'Video':'Âm thanh'} dài tối đa ${maxSec} giây (file này ${Math.ceil(el.duration)}s)`));
+      }
+      if(kind=='audio' && file.size<=350*1024){
+        const rd=new FileReader();
+        rd.onload=()=>resolve(rd.result);
+        rd.onerror=()=>resolve(url);
+        rd.readAsDataURL(file);
+      }else{
+        resolve(url);
+      }
+    };
+    el.onerror=()=>{URL.revokeObjectURL(url); reject(Error('Không đọc được file media này'))};
+    el.src=url;
+  });
+}
+
 /* ---------- Tài khoản và cài đặt ---------- */
 function setup(first){
   let sel=me?.wb??0, up=typeof sel=='string'?sel:'';
   view(`<h2>${first?'Chào mừng! Tạo tài khoản của bạn':'Cài đặt'}</h2>
   <b>1. Tên và nhân vật</b>
   <input id="nm" maxlength="20" placeholder="Tên của bạn" value="${esc(me?.name)}">
-  <select id="sx"><option value="👦">👦 Nam</option><option value="👧">👧 Nữ</option></select>
+  <select id="sx">${AVATARS.map(a=>`<option value="${a.v}">${a.label}</option>`).join('')}</select>
   <p><b>2. Chọn nền màn hình chờ</b> (có sẵn 7 nền, hoặc tải ảnh NGANG của bạn)</p>
   <div class="themes" id="th"></div><input type="file" accept="image/*" id="upl">
   <div><button id="ok">Lưu</button>${first?'':'<button class="sub" id="bk">Quay lại</button>'}</div>`);
-  if(me)$('#sx').value=me.av;
+  if(me&&AVATARS.some(a=>a.v==me.av))$('#sx').value=me.av;
   const th=()=>$('#th').innerHTML=THEMES.map((_,i)=>swatch(i,i,sel===i,'data-t')).join('')+(up?swatch(up,'u',typeof sel=='string','data-t'):'');
   th();
   $('#th').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t; if(t==null)return; sel=t=='u'?up:+t; th()};
   $('#upl').onchange=async e=>{try{up=sel=await loadImg(e.target.files[0],1400,'land'); th()}catch(err){alert(err.message)}};
-  $('#ok').onclick=()=>{const name=$('#nm').value.trim(); if(!name)return alert('Hãy nhập tên');
-    me={name,av:$('#sx').value,wb:sel};
+  $('#ok').onclick=async()=>{
+    const name=$('#nm').value.trim(); if(!name)return alert('Hãy nhập tên');
+    const qid=me?.qid || await store.nextUserId();
+    const joined=me?.joined || new Date().toLocaleDateString('vi-VN');
+    me={...me, name, av:$('#sx').value, wb:sel, qid, joined, bio:me?.bio||'', hideQz:!!me?.hideQz};
     try{localStorage.qzMe=JSON.stringify(me)}catch{return alert('Ảnh quá nặng, hãy chọn ảnh nhỏ hơn')}
-    first&&linked?play(linked):home()};
+    first&&linked?play(linked):home();
+  };
   if(!first)$('#bk').onclick=home;
+}
+
+/* ---------- Hồ sơ cá nhân & Cắt Avatar ---------- */
+async function profile(){
+  let list=[];
+  try{list=await store.list()}catch{}
+  const myId=uid||'local';
+  const mine=list.filter(z=>z.owner==myId && z.pub).sort((a,b)=>(b.plays||0)-(a.plays||0));
+
+  let cropData=null, zoom=1, ox=0, oy=0;
+
+  function renderProfile(){
+    const avHtml=me.photo?`<img src="${esc(me.photo)}" alt="">`:esc(me.av);
+    view(`<button class="sub" id="bk">Trang chủ</button><h2>Hồ sơ của tôi</h2>
+    <div class="prof-head">
+      <div class="av-circle">${avHtml}</div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:20px;font-weight:800">${esc(me.name)}</div>
+        <div class="small-note">ID: <b>${esc(me.qid||'0000000000')}</b> • Tham gia: <b>${esc(me.joined)}</b></div>
+        <textarea id="bio" maxlength="200" placeholder="Viết tiểu sử ngắn về bạn...">${esc(me.bio||'')}</textarea>
+      </div>
+    </div>
+    <div class="q">
+      <b>Tải ảnh đại diện & căn khung tròn</b>
+      <input type="file" accept="image/*" id="avFile">
+      <div id="cropBox" hidden>
+        <div class="crop-wrap"><img id="cropImg" src="" alt=""></div>
+        <div class="row">
+          <label>Phóng to <input type="range" id="cz" min="1" max="3" step="0.05" value="1"></label>
+          <label>Trái/Phải <input type="range" id="cx" min="-100" max="100" value="0"></label>
+          <label>Lên/Xuống <input type="range" id="cy" min="-100" max="100" value="0"></label>
+        </div>
+        <button class="okb" id="applyCrop">Cắt & Lưu Avatar</button>
+      </div>
+    </div>
+    <div class="q">
+      <label><input type="checkbox" id="hideQz" ${me.hideQz?'checked':''}> Ẩn toàn bộ Qz trong hồ sơ</label>
+    </div>
+    <button id="saveProf">Lưu hồ sơ</button>
+    <h3>Qz đã tạo (${me.hideQz?'Đang ẩn':mine.length})</h3>
+    <div id="profQz">
+      ${me.hideQz?'<p class="small-note">Bạn đang bật ẩn toàn bộ Qz trong hồ sơ.</p>':
+        (mine.length?mine.map(z=>`<div class="item"><span><b>${esc(z.name)}</b> #${esc(z.id)}<br>${z.plays||0} lượt chơi</span>
+        <span><button data-p="${esc(z.id)}">Chơi</button><button class="sub" data-e="${esc(z.id)}">Sửa</button></span></div>`).join(''):'<p class="small-note">Chưa có Qz công khai nào.</p>')}
+    </div>`,COMMON);
+
+    $('#bk').onclick=home;
+    $('#saveProf').onclick=()=>{
+      me.bio=$('#bio').value.trim();
+      me.hideQz=$('#hideQz').checked;
+      try{localStorage.qzMe=JSON.stringify(me); alert('Đã lưu hồ sơ!'); renderProfile()}
+      catch{alert('Dữ liệu quá nặng')}
+    };
+    $('#avFile').onchange=e=>{
+      const f=e.target.files[0]; if(!f)return;
+      const rd=new FileReader();
+      rd.onload=()=>{
+        cropData=rd.result; zoom=1; ox=0; oy=0;
+        $('#cropBox').hidden=false;
+        const im=$('#cropImg'); im.src=cropData;
+        const upd=()=>im.style.transform=`translate(calc(-50% + ${ox}px),calc(-50% + ${oy}px)) scale(${zoom})`;
+        upd();
+        $('#cz').oninput=ev=>{zoom=+ev.target.value; upd()};
+        $('#cx').oninput=ev=>{ox=+ev.target.value; upd()};
+        $('#cy').oninput=ev=>{oy=+ev.target.value; upd()};
+        $('#applyCrop').onclick=async()=>{
+          const imgObj=new Image();
+          imgObj.onload=()=>{
+            const cv=document.createElement('canvas'); cv.width=200; cv.height=200;
+            const ctx=cv.getContext('2d');
+            ctx.fillStyle='#fff'; ctx.fillRect(0,0,200,200);
+            const scale=Math.max(200/imgObj.width,200/imgObj.height)*zoom;
+            const w=imgObj.width*scale, h=imgObj.height*scale;
+            ctx.drawImage(imgObj,(200-w)/2+ox*(200/180),(200-h)/2+oy*(200/180),w,h);
+            me.photo=cv.toDataURL('image/jpeg',.82);
+            localStorage.qzMe=JSON.stringify(me);
+            renderProfile();
+          };
+          imgObj.src=cropData;
+        };
+      };
+      rd.readAsDataURL(f);
+    };
+    $('#profQz').onclick=async e=>{
+      const {p,e:ed}=e.target.dataset;
+      if(p)play(p);
+      if(ed)edit(await store.get(ed));
+    };
+  }
+  renderProfile();
 }
 
 /* ---------- Màn hình chờ ---------- */
 function home(){
   history.replaceState(0,'',location.pathname);
   const custom=typeof me.wb=='string';
+  const avBadge=me.photo?`<img src="${esc(me.photo)}" alt="">`:esc(me.av);
   view(`<div class="stage" style="background:${bgOf(me.wb)};background-size:cover">${custom?'':deco(THEMES[me.wb].e)}
     <div class="ttl">💡 QZ VUI NHỘN</div>
-    <div class="tag">${me.av} ${esc(me.name)}</div><button class="gear" id="g" aria-label="Cài đặt">⚙️</button>
+    <div class="tag" id="profBtn" title="Mở hồ sơ">${avBadge} <span>${esc(me.name)}</span></div>
+    <button class="gear" id="g" aria-label="Cài đặt">⚙️</button>
     <button class="big" id="c" style="top:28%;height:26%">📝 Tạo Qz</button>
     <button class="big pl" id="p" style="top:60%;height:26%">🎴 Chơi Qz</button></div>`,null,true);
-  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#g').onclick=()=>setup(false);
+  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#g').onclick=()=>setup(false); $('#profBtn').onclick=profile;
 }
 
-/* ---------- Tạo / sửa ---------- */
+/* ---------- Tạo / sửa Qz (nâng cấp) ---------- */
 const card=()=>({img:'',name:'',ok:false});
-const question=()=>({t:'',c:[card(),card()]});
+const question=()=>({
+  t:'',
+  c:[card(),card()],
+  pickMode:'all', // 'all' | 'count'
+  pickCount:1,
+  exp:'',
+  expMode:'indirect', // 'direct' | 'indirect'
+  sfxOk:'',
+  sfxNo:'',
+  fxOk:'',
+  fxNo:''
+});
 function edit(src){
-  const z=src?structuredClone(src):{name:'',code:'#',pub:true,plays:0,bg:0,qs:[question()]};
+  const z=src?structuredClone(src):{
+    name:'',code:'#',pub:true,plays:0,bg:0,
+    globalSfxOk:'0', globalSfxNo:'0',
+    globalAudioOk:'', globalAudioNo:'',
+    globalFxOk:'🎉,⭐,🎈,✨', globalFxNo:'😢,💥,❌,💦',
+    useCustomEnd:false,
+    endVids:['','','',''], // <=45, 45-65, 65-80, 100
+    qs:[question()]
+  };
   z.bg??=0;
+  z.globalSfxOk??='0'; z.globalSfxNo??='0';
+  z.globalFxOk??='🎉,⭐,🎈,✨'; z.globalFxNo??='😢,💥,❌,💦';
+  z.endVids??=['','','',''];
+
   const oninput=async e=>{
     const t=e.target,k=t.dataset.k;
     if(t.id=='zn')z.name=t.value;
     if(t.id=='zc')z.code=t.value;
     if(t.id=='pub')z.pub=!!t.value;
+    if(t.id=='gSfxOk')z.globalSfxOk=t.value;
+    if(t.id=='gSfxNo')z.globalSfxNo=t.value;
+    if(t.id=='gFxOk')z.globalFxOk=t.value;
+    if(t.id=='gFxNo')z.globalFxNo=t.value;
+    if(t.id=='useCustomEnd'){z.useCustomEnd=t.checked; draw(); return}
+    if(t.id=='gAudOk' && t.files[0]){try{z.globalAudioOk=await readFileLimit(t.files[0],7,'audio'); alert('Đã gắn âm thanh ĐÚNG chung!')}catch(err){alert(err.message)} return}
+    if(t.id=='gAudNo' && t.files[0]){try{z.globalAudioNo=await readFileLimit(t.files[0],7,'audio'); alert('Đã gắn âm thanh SAI chung!')}catch(err){alert(err.message)} return}
+    if(t.dataset.vid!=null && t.files[0]){
+      try{z.endVids[+t.dataset.vid]=await readFileLimit(t.files[0],20,'video'); draw()}catch(err){alert(err.message)}
+      return;
+    }
     if(t.dataset.bgup!=null){try{z.bg=await loadImg(t.files[0],600,'port'); draw()}catch(err){alert(err.message)} return}
     if(!k)return;
     const q=z.qs[t.closest('[data-q]').dataset.q], c=q.c[t.closest('[data-c]')?.dataset.c];
     if(k=='t')q.t=t.value;
     else if(k=='n'){while(q.c.length<+t.value)q.c.push(card()); q.c.length=+t.value; draw()}
+    else if(k=='pickMode'){q.pickMode=t.value; draw()}
+    else if(k=='pickCount')q.pickCount=Math.max(1,+t.value||1);
+    else if(k=='exp')q.exp=t.value;
+    else if(k=='expMode')q.expMode=t.value;
+    else if(k=='fxOk')q.fxOk=t.value;
+    else if(k=='fxNo')q.fxNo=t.value;
+    else if(k=='sfxOk' && t.files[0]){try{q.sfxOk=await readFileLimit(t.files[0],7,'audio'); alert('Đã gắn âm thanh ĐÚNG riêng câu này!')}catch(err){alert(err.message)}}
+    else if(k=='sfxNo' && t.files[0]){try{q.sfxNo=await readFileLimit(t.files[0],7,'audio'); alert('Đã gắn âm thanh SAI riêng câu này!')}catch(err){alert(err.message)}}
     else if(k=='ok')c.ok=t.checked;
     else if(k=='name')c.name=t.value;
     else if(t.files[0]){try{c.img=await loadImg(t.files[0],400); draw()}catch{alert('Không đọc được ảnh này')}}
@@ -198,16 +426,84 @@ function edit(src){
   function draw(){
     view(`<button class="sub" id="back">Trang chủ</button><h2>${src?'Sửa':'Tạo'} Qz</h2>
     <div class="row"><label>Tên Qz<input id="zn" value="${esc(z.name)}"></label>
-    <label>Mã Qz<input id="zc" value="${esc(z.code)}" maxlength="21"></label></div>`+
+    <label>Mã Qz<input id="zc" value="${esc(z.code)}" maxlength="21"></label></div>
+
+    <details>
+      <summary>🎵 & ✨ Cài đặt Âm thanh & Emoji chung (Áp dụng toàn bộ Qz)</summary>
+      <div class="row">
+        <label>Kiểu âm ĐÚNG sẵn
+          <select id="gSfxOk">
+            <option value="0" ${z.globalSfxOk=='0'?'selected':''}>Chuông vui</option>
+            <option value="1" ${z.globalSfxOk=='1'?'selected':''}>Tiền xu / Level up</option>
+            <option value="2" ${z.globalSfxOk=='2'?'selected':''}>Fanfare chiến thắng</option>
+          </select>
+        </label>
+        <label>Kiểu âm SAI sẵn
+          <select id="gSfxNo">
+            <option value="0" ${z.globalSfxNo=='0'?'selected':''}>Còi trầm</option>
+            <option value="1" ${z.globalSfxNo=='1'?'selected':''}>Báo lỗi đôi</option>
+            <option value="2" ${z.globalSfxNo=='2'?'selected':''}>Rơi tông</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>Tải âm ĐÚNG chung (mp3/mp4, tối đa 7s)<input type="file" id="gAudOk" accept="audio/*,video/mp4"></label>
+        <label>Tải âm SAI chung (mp3/mp4, tối đa 7s)<input type="file" id="gAudNo" accept="audio/*,video/mp4"></label>
+      </div>
+      <div class="row">
+        <label>Emoji khi ĐÚNG (cách nhau dấu phẩy)<input id="gFxOk" value="${esc(z.globalFxOk)}"></label>
+        <label>Emoji khi SAI (cách nhau dấu phẩy)<input id="gFxNo" value="${esc(z.globalFxNo)}"></label>
+      </div>
+    </details>`+
+
     z.qs.map((q,i)=>`<div class="q" data-q="${i}"><b>Câu ${i+1}</b>
       <input data-k="t" placeholder="Nhập câu hỏi" value="${esc(q.t)}">
-      <select data-k="n">${[2,3,4].map(n=>`<option value="${n}" ${q.c.length==n?'selected':''}>${n} thẻ</option>`).join('')}</select>
+      <div class="row">
+        <label>Số thẻ đáp án
+          <select data-k="n">${[2,3,4].map(n=>`<option value="${n}" ${q.c.length==n?'selected':''}>${n} thẻ</option>`).join('')}</select>
+        </label>
+        <label>Cách chọn đáp án
+          <select data-k="pickMode">
+            <option value="all" ${(q.pickMode||'all')=='all'?'selected':''}>Chọn TẤT CẢ đáp án đúng</option>
+            <option value="count" ${q.pickMode=='count'?'selected':''}>Chỉ chọn số lượng nhất định</option>
+          </select>
+        </label>
+        ${q.pickMode=='count'?`<label>Số đáp án cần chọn<input type="number" min="1" max="${q.c.length}" data-k="pickCount" value="${q.pickCount||1}"></label>`:''}
+      </div>
       <div class="cards">${q.c.map((c,j)=>`<div class="card" data-c="${j}">
         ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<input type="file" accept="image/*" data-k="img">
         <input data-k="name" placeholder="Tên dưới ảnh" value="${esc(c.name)}">
         <label><input type="checkbox" data-k="ok" ${c.ok?'checked':''}> Đáp án đúng</label></div>`).join('')}</div>
+      <details>
+        <summary>💡 Giải thích, Âm thanh & Emoji riêng cho Câu ${i+1}</summary>
+        <textarea data-k="exp" placeholder="Giải thích vì sao đáp án này đúng (bỏ trống nếu không cần)">${esc(q.exp||'')}</textarea>
+        <select data-k="expMode">
+          <option value="indirect" ${(q.expMode||'indirect')=='indirect'?'selected':''}>Gián tiếp (người chơi bấm mới hiện giải thích)</option>
+          <option value="direct" ${q.expMode=='direct'?'selected':''}>Trực tiếp (tự hiện giải thích sau khi trả lời)</option>
+        </select>
+        <div class="row">
+          <label>Âm ĐÚNG riêng (≤7s)<input type="file" data-k="sfxOk" accept="audio/*,video/mp4"></label>
+          <label>Âm SAI riêng (≤7s)<input type="file" data-k="sfxNo" accept="audio/*,video/mp4"></label>
+        </div>
+        <div class="row">
+          <label>Emoji ĐÚNG riêng<input data-k="fxOk" placeholder="Để trống = dùng chung" value="${esc(q.fxOk||'')}"></label>
+          <label>Emoji SAI riêng<input data-k="fxNo" placeholder="Để trống = dùng chung" value="${esc(q.fxNo||'')}"></label>
+        </div>
+      </details>
       ${z.qs.length>1?'<button class="sub" data-del>Xóa câu</button>':''}</div>`).join('')+
     `<button class="sub" id="add">Thêm câu hỏi (${z.qs.length}/20)</button>
+
+    <div class="q"><b>🎬 Màn kết (4 mốc điểm)</b>
+      <label><input type="checkbox" id="useCustomEnd" ${z.useCustomEnd?'checked':''}> Tự tải 4 video kết (.mp4, tối đa 20s/video) — bỏ chọn để dùng kết mặc định</label>
+      ${z.useCustomEnd?`<div class="row">
+        <label>≤ 45% điểm ${z.endVids[0]?'✅':''}<input type="file" data-vid="0" accept="video/*"></label>
+        <label>45% – 65% điểm ${z.endVids[1]?'✅':''}<input type="file" data-vid="1" accept="video/*"></label>
+      </div><div class="row">
+        <label>65% – 80% điểm ${z.endVids[2]?'✅':''}<input type="file" data-vid="2" accept="video/*"></label>
+        <label>> 80% / 100% điểm ${z.endVids[3]?'✅':''}<input type="file" data-vid="3" accept="video/*"></label>
+      </div>`:'<p class="small-note">Mặc định: 100% tặng cúp vàng + pháo hoa; >80% pháo hoa ăn mừng; 50–80% chúc mừng phát huy; <50% động viên.</p>'}
+    </div>
+
     <div class="q"><b>Nền Qz</b> (có sẵn 7 nền, hoặc tải ảnh DỌC)
       <div class="themes v">${THEMES.map((_,i)=>swatch(i,i,z.bg===i,'data-bg')).join('')}
       ${typeof z.bg=='string'?swatch(z.bg,'u',true,'data-bg'):''}</div>
@@ -228,9 +524,14 @@ function edit(src){
     btn.disabled=true;
     try{
       if(id!=src?.id && await store.get(id))throw Error('Mã này đã có người dùng');
-      const data={...z,id,n:z.qs.length,owner:uid||'local',author:me.name};
-      await store.save(data,src?.id,src?.qs.length);
-      share(data);
+      // Không lưu blob URL video/audio quá nặng lên Firestore
+      const clean={...z,id,n:z.qs.length,owner:uid||'local',author:me.name};
+      if(clean.endVids){
+        mediaMem[id]={endVids:[...clean.endVids]};
+        clean.endVids=clean.endVids.map(v=>v?.startsWith('blob:')?'':v);
+      }
+      await store.save(clean,src?.id,src?.qs.length);
+      share(clean);
     }catch(err){alert('Chưa lưu được: '+err.message); btn.disabled=false}
   }
   draw();
@@ -254,9 +555,9 @@ async function find(){
   try{list=await store.list()}catch(e){alert(e.message)}
   const show=()=>{
     const k=plain($('#s').value.trim());
-    const r=list.filter(z=>z.pub&&plain(z.name+' #'+z.id).includes(k)).sort((a,b)=>b.plays-a.plays).slice(0,30);
+    const r=list.filter(z=>z.pub&&plain(z.name+' #'+z.id).includes(k)).sort((a,b)=>(b.plays||0)-(a.plays||0)).slice(0,30);
     const mine=list.filter(z=>z.owner==(uid||'local'));
-    const row=(z,m)=>`<div class="item"><span><b>${esc(z.name)}</b> #${esc(z.id)}<br>${z.plays} lượt chơi, tạo bởi ${esc(z.author)}</span>
+    const row=(z,m)=>`<div class="item"><span><b>${esc(z.name)}</b> #${esc(z.id)}<br>${z.plays||0} lượt chơi, tạo bởi ${esc(z.author)}</span>
       <span><button data-p="${esc(z.id)}">Chơi</button>${m?`<button class="sub" data-e="${esc(z.id)}">Sửa</button>`:''}</span></div>`;
     $('#ls').innerHTML='<h3>Nhiều người chơi nhất</h3>'+(r.map(z=>row(z)).join('')||'Chưa có Qz nào phù hợp.')+
       (mine.length?'<h3>Qz của tôi</h3>'+mine.map(z=>row(z,1)).join(''):'');
@@ -265,19 +566,59 @@ async function find(){
   $('#ls').onclick=async e=>{const {p,e:ed}=e.target.dataset; if(p)play(p); if(ed)edit(await store.get(ed))};
 }
 
-/* ---------- Chơi ---------- */
+/* ---------- Âm thanh & Hiệu ứng hạt nâng cấp ---------- */
 let ac;
 function beep(notes){
-  ac??=new AudioContext();
-  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;
-    o.frequency.value=f; g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.2)});
+  try{
+    ac??=new AudioContext();
+    notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;
+      o.frequency.value=f; g.gain.setValueAtTime(.14,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.2)});
+  }catch{}
 }
-function party(){
-  for(let i=0;i<30;i++){const s=document.createElement('span'); s.className='fx';
-    s.textContent=['🎉','⭐','🎈','✨'][i%4]; s.style.left=Math.random()*95+'vw'; s.style.animationDelay=Math.random()/2+'s';
-    document.body.append(s); setTimeout(()=>s.remove(),2300)}
+const OK_SFX=[[523,659,784,1047],[587,880,1175],[440,554,659,880,1047]];
+const NO_SFX=[[280,200],[220,220,180],[360,300,240,180]];
+
+function playFeedbackSound(ok, z, q){
+  const custom=(ok?q.sfxOk:q.sfxNo) || (ok?z.globalAudioOk:z.globalAudioNo);
+  if(custom){
+    const a=new Audio(custom);
+    a.play().catch(()=>beep(ok?OK_SFX[0]:NO_SFX[0]));
+    return;
+  }
+  const idx=Number(ok?z.globalSfxOk:z.globalSfxNo)||0;
+  beep((ok?OK_SFX:NO_SFX)[idx] || (ok?OK_SFX[0]:NO_SFX[0]));
 }
+
+function spawnFx(emojiStr){
+  const list=(emojiStr||'🎉,⭐,🎈,✨').split(',').map(s=>s.trim()).filter(Boolean);
+  const mode=Math.floor(Math.random()*3); // 0: rơi, 1: nổi ẩn hiện, 2: nổ từ giữa
+  const count=mode==2?26:22;
+  for(let i=0;i<count;i++){
+    const s=document.createElement('span');
+    s.textContent=list[i%list.length];
+    if(mode==0){
+      s.className='fx fall';
+      s.style.left=(Math.random()*94)+'vw';
+      s.style.animationDelay=(Math.random()*.4)+'s';
+    }else if(mode==1){
+      s.className='fx pop';
+      s.style.left=(8+Math.random()*84)+'vw';
+      s.style.top=(12+Math.random()*76)+'vh';
+      s.style.animationDelay=(Math.random()*.35)+'s';
+    }else{
+      s.className='fx burst';
+      const ang=(Math.PI*2*i)/count + Math.random()*.3;
+      const dist=110+Math.random()*220;
+      s.style.setProperty('--dx',Math.cos(ang)*dist+'px');
+      s.style.setProperty('--dy',Math.sin(ang)*dist+'px');
+    }
+    document.body.append(s);
+    setTimeout(()=>s.remove(),2200);
+  }
+}
+
+/* ---------- Chơi ---------- */
 async function play(id){
   let z; try{z=/^[a-z0-9]+$/.test(id)&&await store.get(id)}catch(e){return alert(e.message)}
   if(!z)return alert('Không tìm thấy Qz. Nếu bạn bè gửi link mà không mở được, có thể web chưa kết nối online.');
@@ -286,32 +627,68 @@ async function play(id){
   let i=0,score=0;
   store.play(id).catch(()=>{});
   function show(){
-    const q=z.qs[i], need=q.c.filter(c=>c.ok).length, pick=new Set();
-    view(wrap(`<p>${me.av} ${esc(me.name)}, câu ${i+1}/${z.qs.length}, ${score} điểm</p><h2>${esc(q.t)}</h2>
-    <p>Chọn ${need} đáp án</p><div class="cards">${q.c.map((c,j)=>`<button class="card" data-j="${j}">
-    ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div>${esc(c.name)}</div></button>`).join('')}</div>`),null,true);
+    const q=z.qs[i];
+    const maxOk=q.c.filter(c=>c.ok).length;
+    const need=q.pickMode=='count'?Math.min(maxOk,Math.max(1,+q.pickCount||1)):maxOk;
+    const pick=new Set();
+    view(wrap(`<p>${esc(me.av)} ${esc(me.name)}, câu ${i+1}/${z.qs.length}, <b>${score} điểm</b></p><h2>${esc(q.t)}</h2>
+    <p>Chọn <b>${need}</b> đáp án</p><div class="cards">${q.c.map((c,j)=>`<button class="card" data-j="${j}">
+    ${c.img?`<img src="${esc(c.img)}" alt="">`:''}<div>${esc(c.name)}</div></button>`).join('')}</div>
+    <div id="afterBox"></div>`),null,true);
     let done=false;
     app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{
       if(done)return;
       const j=+b.dataset.j; pick.delete(j)||pick.add(j); b.classList.toggle('sel'); beep([440]);
       if(pick.size<need)return;
       done=true;
-      const win=[...pick].every(j=>q.c[j].ok);
+      const win=[...pick].every(idx=>q.c[idx].ok);
       app.querySelectorAll('[data-j]').forEach((x,n)=>{if(q.c[n].ok)x.classList.add('ok');else if(pick.has(n))x.classList.add('no')});
-      if(win){score++;party();beep([523,659,784,1047])}else beep([300,200]);
-      setTimeout(()=>{++i<z.qs.length?show():end()},1600);
+      if(win){
+        score++;
+        spawnFx(q.fxOk||z.globalFxOk||'🎉,⭐,🎈,✨');
+        playFeedbackSound(true,z,q);
+      }else{
+        spawnFx(q.fxNo||z.globalFxNo||'😢,💥,❌,💦');
+        playFeedbackSound(false,z,q);
+      }
+      const next=()=>++i<z.qs.length?show():end();
+      const box=$('#afterBox');
+      let html='';
+      if(q.exp && q.exp.trim()){
+        if(q.expMode=='direct'){
+          html+=`<div class="explain-box"><b>💡 Giải thích:</b> ${esc(q.exp)}</div>`;
+        }else{
+          html+=`<button class="sub" id="expBtn">💡 Xem giải thích</button><div id="expHide" hidden class="explain-box">${esc(q.exp)}</div>`;
+        }
+      }
+      html+=`<div><button class="okb" id="nextBtn">${i+1<z.qs.length?'Câu tiếp theo ➡️':'Xem kết quả 🏆'}</button></div>`;
+      box.innerHTML=html;
+      if($('#expBtn'))$('#expBtn').onclick=()=>$('#expHide').hidden=!$('#expHide').hidden;
+      $('#nextBtn').onclick=next;
     });
   }
   function end(){
-    party();
-    view(wrap(`<h1>${me.av} ${esc(me.name)} đúng ${score}/${z.qs.length} câu!</h1><button id="r">Chơi lại</button><button class="sub" id="h">Trang chủ</button>`),null,true);
+    const pct=Math.round((score/z.qs.length)*100);
+    const localVids=mediaMem[id]?.endVids||z.endVids||[];
+    let tier=0, msg='', trophy='';
+    if(pct===100){tier=3; msg='TUYỆT ĐỐI! Bạn là bậc thầy!'; trophy='<div class="trophy">🏆</div>'; spawnFx('🏆,🎉,🎆,✨,⭐'); beep(OK_SFX[2]);}
+    else if(pct>80){tier=3; msg='Xuất sắc! Điểm rất cao!'; spawnFx('🎆,🎉,✨,⭐'); beep(OK_SFX[2]);}
+    else if(pct>=65){tier=2; msg='Chúc mừng bạn, phát huy thêm nhé!'; spawnFx('🎉,⭐,👏'); beep(OK_SFX[0]);}
+    else if(pct>45){tier=1; msg='Khá tốt rồi, cố thêm chút nữa!'; spawnFx('😊,👍,✨'); beep(OK_SFX[0]);}
+    else{tier=0; msg='Đừng nản nhé, thử lại nào!'; spawnFx('💪,❤️,🌱'); beep(NO_SFX[0]);}
+
+    const vidSrc=z.useCustomEnd?localVids[tier]:'';
+    view(wrap(`${trophy}<h1>${esc(me.av)} ${esc(me.name)}: ${score}/${z.qs.length} (${pct}%)</h1>
+    <p><b>${msg}</b></p>
+    ${vidSrc?`<video class="end-video" src="${esc(vidSrc)}" controls autoplay></video>`:''}
+    <button id="r">Chơi lại</button><button class="sub" id="h">Trang chủ</button>`),null,true);
     $('#r').onclick=()=>play(id); $('#h').onclick=home;
   }
   show();
 }
 
 /* ---------- Khởi động ---------- */
-try{if(CONFIG)await initCloud()}catch(e){alert('Lỗi kết nối Firebase: '+e.message)}
+try{if(CONFIG)await initCloud()}catch(e){alert('Lỗi kết nối Firebase: '+e.message); $('#warn').hidden=false}
 const linked=(new URLSearchParams(location.search).get('id')||'').toLowerCase();
 if(!me)setup(true); else linked?play(linked):home();
 </script>
