@@ -44,8 +44,15 @@ button.sub{background:#ece8ff;box-shadow:none}
 <div id="warn" hidden>⚠️ Chưa kết nối online: Qz chỉ lưu trên máy này, người khác sẽ không chơi được.</div>
 <main id="app">Đang tải…</main>
 <script type="module">
-// DÁN CẤU HÌNH FIREBASE VÀO ĐÂY (thay chữ null). Chưa dán thì Qz chỉ lưu trên máy này.
-const CONFIG = null;
+// Cấu hình Firebase của bạn
+const CONFIG = {
+  apiKey: "AIzaSyDUt4GKPGLn20aIvbVZN-YNE-eL5LzMGmM",
+  authDomain: "qz-free-vn.firebaseapp.com",
+  projectId: "qz-free-vn",
+  storageBucket: "qz-free-vn.firebasestorage.app",
+  messagingSenderId: "333679870979",
+  appId: "1:333679870979:web:352ab3a1124495b193fa36"
+};
 
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
