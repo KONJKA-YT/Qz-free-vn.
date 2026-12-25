@@ -31,9 +31,19 @@ button.okb{background:#51cf66;color:#fff;box-shadow:0 4px 0 #2b8a3e}
 .ttl{position:absolute;left:0;right:0;top:4%;text-align:center;color:#fff;font-weight:900;font-size:clamp(20px,5.5vw,48px);text-shadow:0 3px 0 #4b2bbf,0 0 12px rgba(0,0,0,.3)}
 .big{position:absolute;left:24%;width:52%;margin:0;color:#fff;font-size:clamp(18px,5vw,40px);border-radius:20px;background:linear-gradient(#4aa3ff,#2563eb);box-shadow:0 6px 0 #1d4ed8;padding:0}
 .big.pl{background:linear-gradient(#b266ff,#7c3aed);box-shadow:0 6px 0 #5b21b6}
+.big.gr{background:linear-gradient(#ffb347,#f76707);box-shadow:0 6px 0 #c2410c;font-size:clamp(14px,3.6vw,30px)}
 .tag{position:absolute;left:1.5%;top:3%;background:#8a5a2b;border:3px solid #e0b25e;color:#fff;border-radius:14px;padding:4px 10px;font-weight:700;font-size:clamp(12px,2.6vw,22px);max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2;cursor:pointer;display:flex;align-items:center;gap:6px}
 .tag img{width:1.4em;height:1.4em;border-radius:50%;object-fit:cover;border:1px solid #fff}
 .gear{position:absolute;right:2%;top:3%;font-size:clamp(18px,4vw,30px);padding:4px 10px;border-radius:50%;background:#fff;box-shadow:none;z-index:2}
+#fbar{position:absolute;left:1.5%;top:17%;z-index:2;max-height:72%;overflow:auto}
+.fr{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);border-radius:22px;padding:3px 10px 3px 3px;margin-bottom:6px;cursor:pointer;font-weight:700;font-size:12px;max-width:160px;color:#1d1440}
+.av-mini{width:30px;height:30px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:#f3f0ff;font-size:18px;flex-shrink:0}
+.av-mini img{width:100%;height:100%;object-fit:cover}
+.dot{width:9px;height:9px;border-radius:50%;background:#aaa;flex-shrink:0;display:inline-block}.dot.on{background:#2fb344}
+.chatbox{height:50vh;overflow:auto;background:#fff;border-radius:12px;padding:8px;border:2px solid #cfc6f5}
+.msg{max-width:78%;margin:4px 0;padding:6px 10px;border-radius:12px;background:#ece8ff;word-break:break-word}
+.msg.me{margin-left:auto;background:#d3f9d8}
+.msg img{max-width:100%;border-radius:8px;display:block;margin-top:4px}
 .themes{display:flex;flex-wrap:wrap}
 .sw{width:100px;height:60px;border-radius:10px;border:4px solid transparent;cursor:pointer;margin:3px;display:flex;align-items:center;justify-content:center;font-size:24px;background-size:cover;background-position:center}
 .themes.v .sw{width:70px;height:100px}
@@ -133,7 +143,9 @@ let store={
   play:async id=>{const a=all(); if(a[id]){a[id].plays++; put(a)}},
   ensureId:async o=>/^\d{10}$/.test(o||'')?o:String(Math.floor(1e9+Math.random()*9e9)),
   pack:async v=>v,
-  unpack:async v=>v
+  unpack:async v=>v,
+  profileSave:async()=>{},
+  friendList:async()=>[]
 };
 
 async function initCloud(){
@@ -141,7 +153,7 @@ async function initCloud(){
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
   const f=A.initializeApp(CONFIG);
   uid=(await U.signInAnonymously(U.getAuth(f))).user.uid;
-  db=F.getFirestore(f);
+  db=F.initializeFirestore(f,{ignoreUndefinedProperties:true});
   const ref=id=>F.doc(db,'quizzes',id), qref=(id,i)=>F.doc(db,'quizzes',id,'q',String(i));
   const where=(k,v)=>F.getDocs(F.query(F.collection(db,'quizzes'),F.where(k,'==',v),F.limit(200)));
   const cache=new Map();
@@ -207,7 +219,26 @@ async function initCloud(){
         }
         throw Error('Không tạo được ID');
       });
-    }
+    },
+    async profileSave(){
+      if(!me?.qid)return;
+      await F.setDoc(F.doc(db,'users',me.qid),{uid,name:me.name,av:me.av,photo:me.photo||'',bio:me.bio||'',joined:me.joined||'',hideQz:!!me.hideQz,lastSeen:Date.now()},{merge:true});
+    },
+    async userGet(id){const s=await F.getDoc(F.doc(db,'users',id)); return s.exists()?{id,...s.data()}:null},
+    async userFind(k){
+      if(/^\d{10}$/.test(k)){const u=await this.userGet(k); return u?[u]:[]}
+      const s=await F.getDocs(F.query(F.collection(db,'users'),F.limit(300))), q=plain(k);
+      return s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.name&&plain(u.name).includes(q))
+        .sort((a,b)=>(plain(a.name).startsWith(q)?0:1)-(plain(b.name).startsWith(q)?0:1)||a.name.length-b.name.length).slice(0,20);
+    },
+    async friendAsk(o){await F.setDoc(F.doc(db,'friends',[me.qid,o.id].sort().join('_')),{uids:[uid,o.uid],ids:[me.qid,o.id],from:me.qid,status:'pending'})},
+    async friendList(){
+      const s=await F.getDocs(F.query(F.collection(db,'friends'),F.where('uids','array-contains',uid)));
+      return s.docs.map(d=>({pid:d.id,...d.data()}));
+    },
+    friendSet(pid,ok){return ok?F.updateDoc(F.doc(db,'friends',pid),{status:'ok'}):F.deleteDoc(F.doc(db,'friends',pid))},
+    chatSend(pid,t,img){return F.addDoc(F.collection(db,'friends',pid,'msgs'),{from:me.qid,t,img:img||'',at:F.serverTimestamp(),exp:F.Timestamp.fromMillis(Date.now()+(img?25:30)*864e5)})},
+    chatWatch(pid,cb){return F.onSnapshot(F.query(F.collection(db,'friends',pid,'msgs'),F.orderBy('at'),F.limitToLast(60)),s=>cb(s.docs.map(d=>d.data())),()=>{})}
   };
 }
 
@@ -373,9 +404,12 @@ function home(){
     <div class="ttl">💡 Quiz-vn</div>
     <div class="tag" id="profBtn" title="Mở hồ sơ">${avBadge} <span>${esc(me.name)}</span></div>
     <button class="gear" id="g" aria-label="Cài đặt">⚙️</button>
-    <button class="big" id="c" style="top:28%;height:26%">📝 Tạo Qz</button>
-    <button class="big pl" id="p" style="top:60%;height:26%">🎴 Chơi Qz</button></div>`,null,true);
-  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#g').onclick=()=>setup(false); $('#profBtn').onclick=profile;
+    <div id="fbar"></div>
+    <button class="big" id="c" style="top:22%;height:21%">📝 Tạo Qz</button>
+    <button class="big pl" id="p" style="top:46%;height:21%">🎴 Chơi Qz</button>
+    <button class="big gr" id="m" style="top:70%;height:21%">🎮 Minigame và bạn bè</button></div>`,null,true);
+  $('#c').onclick=()=>edit(); $('#p').onclick=find; $('#m').onclick=hub; $('#g').onclick=()=>setup(false); $('#profBtn').onclick=profile;
+  store.profileSave().catch(()=>{}); friendBar();
 }
 
 /* ---------- Tạo / sửa Qz (nâng cấp) ---------- */
@@ -406,6 +440,8 @@ function edit(src){
   z.globalSfxOk??='0'; z.globalSfxNo??='0';
   z.globalFxOk??='🎉,⭐,🎈,✨'; z.globalFxNo??='😢,💥,❌,💦';
   z.endVids??=['','','',''];
+  z.globalAudioOk??=''; z.globalAudioNo??=''; z.useCustomEnd??=false;
+  z.qs.forEach(q=>{q.sfxOk??='';q.sfxNo??='';q.fxOk??='';q.fxNo??='';q.exp??='';q.pickMode??='all';q.pickCount??=1;q.expMode??='indirect'});
 
   const oninput=async e=>{
     const t=e.target,k=t.dataset.k;
@@ -707,6 +743,85 @@ async function play(id){
   show();
 }
 
+/* ---------- Bạn bè và chat ---------- */
+const online=u=>u&&Date.now()-(u.lastSeen||0)<150000;
+const avOf=u=>u.photo?`<img src="${esc(u.photo)}" alt="">`:esc(u.av||'👤');
+async function friendsOf(){
+  const L=await store.friendList();
+  const rows=await Promise.all(L.map(async f=>({...f,o:await store.userGet(f.ids.find(x=>x!=me.qid))})));
+  return rows.filter(r=>r.o);
+}
+async function friendBar(){
+  const box=$('#fbar'); if(!box)return;
+  try{
+    const ok=(await friendsOf()).filter(r=>r.status=='ok').slice(0,6);
+    if(!$('#fbar'))return;
+    box.innerHTML=ok.map(r=>`<div class="fr" data-f="${esc(r.pid)}"><span class="av-mini">${avOf(r.o)}</span><span>${esc(r.o.name)}<br><small>${online(r.o)?'🟢 Online':'⚪ Offline'}</small></span></div>`).join('');
+    box.onclick=e=>{const p=e.target.closest('[data-f]')?.dataset.f; const r=ok.find(x=>x.pid==p); if(r)chat(r)};
+  }catch{}
+}
+async function hub(){
+  if(!db)return alert('Cần kết nối online để dùng mục này');
+  view(`<button class="sub" id="bk">Trang chủ</button><h2>🎮 Minigame và bạn bè</h2>
+  <div class="q"><b>🤝 Kết bạn</b><input id="fs" placeholder="Nhập tên hoặc ID 10 số"><button id="fgo">Tìm</button><div id="fres"></div></div>
+  <div class="q"><b>📨 Yêu cầu kết bạn</b><div id="freq">Đang tải…</div></div>
+  <div class="q"><b>👥 Bạn bè</b><div id="fl">Đang tải…</div></div>
+  <div class="q"><b>🕹️ Game</b><p class="small-note">Game MOBA 2D: sắp có ở đợt sau.</p></div>`,COMMON);
+  $('#bk').onclick=home;
+  $('#fgo').onclick=async()=>{
+    const k=$('#fs').value.trim(); if(!k)return;
+    $('#fres').textContent='Đang tìm…';
+    try{
+      const us=(await store.userFind(k)).filter(u=>u.id!=me.qid);
+      $('#fres').innerHTML=us.map(u=>`<div class="item"><span class="fr" data-u="${esc(u.id)}" style="background:none"><span class="av-mini">${avOf(u)}</span>${esc(u.name)} <small>#${esc(u.id)}</small></span><button data-add="${esc(u.id)}">Kết bạn</button></div>`).join('')||'Không thấy ai.';
+      $('#fres').onclick=async e=>{
+        const a=e.target.dataset.add, v=e.target.closest('[data-u]')?.dataset.u;
+        if(a){try{await store.friendAsk(us.find(u=>u.id==a)); e.target.textContent='Đã gửi'; e.target.disabled=true}catch{alert('Đã gửi lời mời hoặc đã là bạn rồi')}}
+        else if(v)showUser(us.find(u=>u.id==v));
+      };
+    }catch(err){alert(err.message)}
+  };
+  try{
+    const rows=await friendsOf();
+    const req=rows.filter(r=>r.status=='pending'&&r.from!=me.qid), ok=rows.filter(r=>r.status=='ok');
+    $('#freq').innerHTML=req.map(r=>`<div class="item"><span>${esc(r.o.name)} <small>#${esc(r.o.id)}</small></span><span><button class="okb" data-y="${esc(r.pid)}">Đồng ý</button><button class="danger" data-n="${esc(r.pid)}">Từ chối</button></span></div>`).join('')||'<p class="small-note">Chưa có yêu cầu nào.</p>';
+    $('#fl').innerHTML=ok.map(r=>`<div class="item"><span class="fr" data-c="${esc(r.pid)}" style="background:none"><span class="av-mini">${avOf(r.o)}</span>${esc(r.o.name)} <i class="dot ${online(r.o)?'on':''}"></i></span><button class="sub" data-d="${esc(r.pid)}">Hủy kết bạn</button></div>`).join('')||'<p class="small-note">Chưa có bạn bè.</p>';
+    app.onclick=async e=>{
+      const d=e.target.dataset;
+      try{
+        if(d.y||d.n){await store.friendSet(d.y||d.n,!!d.y); hub(); return}
+        if(d.d&&confirm('Hủy kết bạn?')){await store.friendSet(d.d,false); hub(); return}
+      }catch(err){alert(err.message)}
+      const c=e.target.closest('[data-c]')?.dataset.c; if(c)chat(ok.find(r=>r.pid==c));
+    };
+  }catch(err){$('#freq').textContent=$('#fl').textContent='Lỗi: '+err.message}
+}
+function showUser(u){
+  view(`<button class="sub" id="bk">Quay lại</button><h2>Hồ sơ</h2>
+  <div class="prof-head"><div class="av-circle">${avOf(u)}</div><div>
+  <div style="font-size:20px;font-weight:800">${esc(u.name)}</div>
+  <div class="small-note">ID: <b>${esc(u.id)}</b> • Tham gia: ${esc(u.joined||'')} • ${online(u)?'🟢 Online':'⚪ Offline'}</div>
+  <p>${esc(u.bio||'')}</p></div></div>`,COMMON);
+  $('#bk').onclick=hub;
+}
+function chat(r){
+  let stop=()=>{};
+  view(`<button class="sub" id="bk">Quay lại</button>
+  <h2><span class="av-mini">${avOf(r.o)}</span> ${esc(r.o.name)} <small>${online(r.o)?'🟢 Online':'⚪ Offline'}</small></h2>
+  <div class="chatbox" id="cb"></div>
+  <div class="row"><input id="ct" maxlength="400" placeholder="Nhập tin nhắn…"><button id="cs">Gửi</button></div>
+  <label>Gửi ảnh <input type="file" accept="image/*" id="ci"></label>
+  <p class="small-note">Tin nhắn tự xóa sau 30 ngày, ảnh sau 25 ngày.</p>`,COMMON);
+  $('#bk').onclick=()=>{stop();home()};
+  stop=store.chatWatch(r.pid,ms=>{const b=$('#cb'); if(!b)return;
+    b.innerHTML=ms.map(m=>`<div class="msg ${m.from==me.qid?'me':''}">${esc(m.t)}${m.img?`<img src="${esc(m.img)}" alt="">`:''}</div>`).join(''); b.scrollTop=b.scrollHeight});
+  const send=async(t,img)=>{try{await store.chatSend(r.pid,t,img)}catch(e){alert('Không gửi được: '+e.message)}};
+  $('#cs').onclick=()=>{const t=$('#ct').value.trim(); if(!t)return; $('#ct').value=''; send(t,'')};
+  $('#ct').onkeydown=e=>{if(e.key=='Enter')$('#cs').click()};
+  $('#ci').onchange=async e=>{try{send('',await loadImg(e.target.files[0],500))}catch(err){alert(err.message)}};
+}
+setInterval(()=>{if(me)store.profileSave().catch(()=>{})},60000);
+
 /* ---------- Khởi động ---------- */
 try{if(CONFIG)await initCloud()}catch(e){alert('Lỗi kết nối Firebase: '+e.message); $('#warn').hidden=false}
 if(me){try{const q=await store.ensureId(me.qid); if(q!==me.qid){me.qid=q; localStorage.qzMe=JSON.stringify(me)}}catch{}}
@@ -714,4 +829,4 @@ const linked=(new URLSearchParams(location.search).get('id')||'').toLowerCase();
 if(!me)setup(true); else linked?play(linked):home();
 </script>
 </body>
-</html>
+</html> 
