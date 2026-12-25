@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Qz Vui Nhộn</title>
+<title>Quiz-vn</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;color:#1d1440;padding:12px;min-height:100vh}
@@ -122,17 +122,18 @@ const swatch=(b,i,on,attr)=>`<div class="sw ${on?'on':''}" ${attr}="${i}" style=
 const view=(h,bg,bare)=>{app.oninput=app.onclick=null;app.className=bare?'bare':'';app.innerHTML=h;
   document.body.style.background=bg||COMMON;document.body.style.backgroundAttachment='fixed';scrollTo(0,0)};
 
-/* ---------- Lưu trữ cục bộ & IndexedDB cho video/audio lớn ---------- */
+/* ---------- Lưu trữ ---------- */
 const all=()=>JSON.parse(localStorage.qzAll||'{}');
 const put=o=>localStorage.qzAll=JSON.stringify(o);
-const mediaMem={}; // Lưu tạm URL object trong phiên
 
 let store={
   get:async id=>all()[id],
   list:async()=>Object.values(all()),
   save:async(z,old)=>{const a=all(); if(old)delete a[old]; a[z.id]=z; put(a)},
   play:async id=>{const a=all(); if(a[id]){a[id].plays++; put(a)}},
-  nextUserId:async()=>String(Math.floor(1000000000+Math.random()*9000000000))
+  ensureId:async o=>/^\d{10}$/.test(o||'')?o:String(Math.floor(1e9+Math.random()*9e9)),
+  pack:async v=>v,
+  unpack:async v=>v
 };
 
 async function initCloud(){
@@ -143,6 +144,7 @@ async function initCloud(){
   db=F.getFirestore(f);
   const ref=id=>F.doc(db,'quizzes',id), qref=(id,i)=>F.doc(db,'quizzes',id,'q',String(i));
   const where=(k,v)=>F.getDocs(F.query(F.collection(db,'quizzes'),F.where(k,'==',v),F.limit(200)));
+  const cache=new Map();
   store={
     async get(id){
       const s=await F.getDoc(ref(id)); if(!s.exists())return;
@@ -165,25 +167,46 @@ async function initCloud(){
       await b.commit();
     },
     play:id=>F.updateDoc(ref(id),{plays:F.increment(1)}),
-    async nextUserId(){
-      try{
-        const cref=F.doc(db,'meta','counter');
-        let num=null;
-        await F.runTransaction(db, async tx=>{
-          const snap=await tx.get(cref);
-          const cur=snap.exists()?snap.data().count||0:0;
-          if(cur<11){
-            num=cur;
-            tx.set(cref,{count:cur+1},{merge:true});
-          }
-        });
-        if(num!==null){
-          // 11 người đầu tiên từ 0000000000 đến 1000000000
-          const first11=['0000000000','0100000000','0200000000','0300000000','0400000000','0500000000','0600000000','0700000000','0800000000','0900000000','1000000000'];
-          return first11[num];
+    async pack(v){
+      if(typeof v!='string'||!v.startsWith('data:'))return v;
+      const mid=Math.random().toString(36).slice(2,10)+Date.now().toString(36), parts=[];
+      for(let i=0;i<v.length;i+=600000)parts.push(v.slice(i,i+600000));
+      for(let i=0;i<parts.length;i+=6){
+        const b=F.writeBatch(db);
+        parts.slice(i,i+6).forEach((d,j)=>b.set(F.doc(db,'media',`${mid}_${i+j}`),{d,owner:uid}));
+        await b.commit();
+      }
+      return `m:${mid}:${parts.length}`;
+    },
+    async unpack(v){
+      if(typeof v!='string'||!v.startsWith('m:'))return v;
+      if(cache.has(v))return cache.get(v);
+      const [,mid,n]=v.split(':');
+      const ds=await Promise.all([...Array(+n)].map((_,i)=>F.getDoc(F.doc(db,'media',`${mid}_${i}`))));
+      const out=ds.map(s=>s.data().d).join(''); cache.set(v,out); return out;
+    },
+    async ensureId(old){
+      const cref=F.doc(db,'meta','counter');
+      return F.runTransaction(db,async tx=>{
+        const cs=await tx.get(cref), n=cs.exists()?cs.data().count:0;
+        const ok=/^\d{10}$/.test(old||'');
+        const mine=ok?await tx.get(F.doc(db,'users',old)):null;
+        if(ok&&(!mine.exists()||mine.data().uid==uid)){
+          if(!mine.exists())tx.set(F.doc(db,'users',old),{uid});
+          if(+old<10&&n<=+old)tx.set(cref,{count:+old+1});
+          return old;
         }
-      }catch{}
-      return String(Math.floor(1000000000+Math.random()*9000000000));
+        if(n<10){
+          const id=String(n).padStart(10,'0');
+          tx.set(cref,{count:n+1}); tx.set(F.doc(db,'users',id),{uid}); return id;
+        }
+        for(let t=0;t<20;t++){
+          const id=String(Math.floor(1e9+Math.random()*9e9));
+          const u=await tx.get(F.doc(db,'users',id));
+          if(!u.exists()){tx.set(F.doc(db,'users',id),{uid}); return id;}
+        }
+        throw Error('Không tạo được ID');
+      });
     }
   };
 }
@@ -203,24 +226,20 @@ async function loadImg(file,max,dir){
 function readFileLimit(file, maxSec, kind){
   return new Promise((resolve,reject)=>{
     if(!file)return resolve('');
+    const maxB=kind=='video'?8e6:2.5e6;
+    if(file.size>maxB)return reject(Error(`File nặng ${(file.size/1e6).toFixed(1)}MB, tối đa ${maxB/1e6}MB`));
     const url=URL.createObjectURL(file);
     const el=document.createElement(kind=='video'?'video':'audio');
     el.preload='metadata';
     el.onloadedmetadata=()=>{
-      if(el.duration>maxSec){
-        URL.revokeObjectURL(url);
-        return reject(Error(`${kind=='video'?'Video':'Âm thanh'} dài tối đa ${maxSec} giây (file này ${Math.ceil(el.duration)}s)`));
-      }
-      if(kind=='audio' && file.size<=350*1024){
-        const rd=new FileReader();
-        rd.onload=()=>resolve(rd.result);
-        rd.onerror=()=>resolve(url);
-        rd.readAsDataURL(file);
-      }else{
-        resolve(url);
-      }
+      URL.revokeObjectURL(url);
+      if(el.duration>maxSec)return reject(Error(`${kind=='video'?'Video':'Âm thanh'} dài tối đa ${maxSec} giây (file này ${Math.ceil(el.duration)}s)`));
+      const rd=new FileReader();
+      rd.onload=()=>resolve(rd.result);
+      rd.onerror=()=>reject(Error('Không đọc được file'));
+      rd.readAsDataURL(file);
     };
-    el.onerror=()=>{URL.revokeObjectURL(url); reject(Error('Không đọc được file media này'))};
+    el.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Không đọc được file media này'))};
     el.src=url;
   });
 }
@@ -242,7 +261,7 @@ function setup(first){
   $('#upl').onchange=async e=>{try{up=sel=await loadImg(e.target.files[0],1400,'land'); th()}catch(err){alert(err.message)}};
   $('#ok').onclick=async()=>{
     const name=$('#nm').value.trim(); if(!name)return alert('Hãy nhập tên');
-    const qid=me?.qid || await store.nextUserId();
+    const qid=await store.ensureId(me?.qid);
     const joined=me?.joined || new Date().toLocaleDateString('vi-VN');
     me={...me, name, av:$('#sx').value, wb:sel, qid, joined, bio:me?.bio||'', hideQz:!!me?.hideQz};
     try{localStorage.qzMe=JSON.stringify(me)}catch{return alert('Ảnh quá nặng, hãy chọn ảnh nhỏ hơn')}
@@ -307,28 +326,32 @@ async function profile(){
       const rd=new FileReader();
       rd.onload=()=>{
         cropData=rd.result; zoom=1; ox=0; oy=0;
-        $('#cropBox').hidden=false;
-        const im=$('#cropImg'); im.src=cropData;
-        const upd=()=>im.style.transform=`translate(calc(-50% + ${ox}px),calc(-50% + ${oy}px)) scale(${zoom})`;
-        upd();
-        $('#cz').oninput=ev=>{zoom=+ev.target.value; upd()};
-        $('#cx').oninput=ev=>{ox=+ev.target.value; upd()};
-        $('#cy').oninput=ev=>{oy=+ev.target.value; upd()};
-        $('#applyCrop').onclick=async()=>{
-          const imgObj=new Image();
-          imgObj.onload=()=>{
+        const probe=new Image();
+        probe.onload=()=>{
+          $('#cropBox').hidden=false;
+          $('#cz').value=1; $('#cx').value=0; $('#cy').value=0;
+          const im=$('#cropImg'), base=Math.max(180/probe.width,180/probe.height);
+          im.style.maxWidth='none';
+          im.style.width=probe.width*base+'px';
+          im.style.height=probe.height*base+'px';
+          const upd=()=>im.style.transform=`translate(-50%,-50%) translate(${ox}px,${oy}px) scale(${zoom})`;
+          im.src=cropData; upd();
+          $('#cz').oninput=ev=>{zoom=+ev.target.value; upd()};
+          $('#cx').oninput=ev=>{ox=+ev.target.value; upd()};
+          $('#cy').oninput=ev=>{oy=+ev.target.value; upd()};
+          $('#applyCrop').onclick=()=>{
             const cv=document.createElement('canvas'); cv.width=200; cv.height=200;
-            const ctx=cv.getContext('2d');
+            const ctx=cv.getContext('2d'), k=200/180;
             ctx.fillStyle='#fff'; ctx.fillRect(0,0,200,200);
-            const scale=Math.max(200/imgObj.width,200/imgObj.height)*zoom;
-            const w=imgObj.width*scale, h=imgObj.height*scale;
-            ctx.drawImage(imgObj,(200-w)/2+ox*(200/180),(200-h)/2+oy*(200/180),w,h);
+            const s=Math.max(200/probe.width,200/probe.height)*zoom;
+            const w=probe.width*s, h=probe.height*s;
+            ctx.drawImage(probe,(200-w)/2+ox*k,(200-h)/2+oy*k,w,h);
             me.photo=cv.toDataURL('image/jpeg',.82);
             localStorage.qzMe=JSON.stringify(me);
             renderProfile();
           };
-          imgObj.src=cropData;
         };
+        probe.src=cropData;
       };
       rd.readAsDataURL(f);
     };
@@ -347,7 +370,7 @@ function home(){
   const custom=typeof me.wb=='string';
   const avBadge=me.photo?`<img src="${esc(me.photo)}" alt="">`:esc(me.av);
   view(`<div class="stage" style="background:${bgOf(me.wb)};background-size:cover">${custom?'':deco(THEMES[me.wb].e)}
-    <div class="ttl">💡 QZ VUI NHỘN</div>
+    <div class="ttl">💡 Quiz-vn</div>
     <div class="tag" id="profBtn" title="Mở hồ sơ">${avBadge} <span>${esc(me.name)}</span></div>
     <button class="gear" id="g" aria-label="Cài đặt">⚙️</button>
     <button class="big" id="c" style="top:28%;height:26%">📝 Tạo Qz</button>
@@ -447,8 +470,8 @@ function edit(src){
         </label>
       </div>
       <div class="row">
-        <label>Tải âm ĐÚNG chung (mp3/mp4, tối đa 7s)<input type="file" id="gAudOk" accept="audio/*,video/mp4"></label>
-        <label>Tải âm SAI chung (mp3/mp4, tối đa 7s)<input type="file" id="gAudNo" accept="audio/*,video/mp4"></label>
+        <label>Tải âm ĐÚNG chung (mp3/mp4, tối đa 7s) ${z.globalAudioOk?'✅':''}<input type="file" id="gAudOk" accept="audio/*,video/mp4"></label>
+        <label>Tải âm SAI chung (mp3/mp4, tối đa 7s) ${z.globalAudioNo?'✅':''}<input type="file" id="gAudNo" accept="audio/*,video/mp4"></label>
       </div>
       <div class="row">
         <label>Emoji khi ĐÚNG (cách nhau dấu phẩy)<input id="gFxOk" value="${esc(z.globalFxOk)}"></label>
@@ -482,8 +505,8 @@ function edit(src){
           <option value="direct" ${q.expMode=='direct'?'selected':''}>Trực tiếp (tự hiện giải thích sau khi trả lời)</option>
         </select>
         <div class="row">
-          <label>Âm ĐÚNG riêng (≤7s)<input type="file" data-k="sfxOk" accept="audio/*,video/mp4"></label>
-          <label>Âm SAI riêng (≤7s)<input type="file" data-k="sfxNo" accept="audio/*,video/mp4"></label>
+          <label>Âm ĐÚNG riêng (≤7s) ${q.sfxOk?'✅':''}<input type="file" data-k="sfxOk" accept="audio/*,video/mp4"></label>
+          <label>Âm SAI riêng (≤7s) ${q.sfxNo?'✅':''}<input type="file" data-k="sfxNo" accept="audio/*,video/mp4"></label>
         </div>
         <div class="row">
           <label>Emoji ĐÚNG riêng<input data-k="fxOk" placeholder="Để trống = dùng chung" value="${esc(q.fxOk||'')}"></label>
@@ -524,15 +547,15 @@ function edit(src){
     btn.disabled=true;
     try{
       if(id!=src?.id && await store.get(id))throw Error('Mã này đã có người dùng');
-      // Không lưu blob URL video/audio quá nặng lên Firestore
+      btn.textContent='Đang lưu file…';
       const clean={...z,id,n:z.qs.length,owner:uid||'local',author:me.name};
-      if(clean.endVids){
-        mediaMem[id]={endVids:[...clean.endVids]};
-        clean.endVids=clean.endVids.map(v=>v?.startsWith('blob:')?'':v);
-      }
+      clean.globalAudioOk=await store.pack(clean.globalAudioOk);
+      clean.globalAudioNo=await store.pack(clean.globalAudioNo);
+      clean.endVids=await Promise.all(clean.endVids.map(v=>store.pack(v)));
+      clean.qs=await Promise.all(clean.qs.map(async q=>({...q,sfxOk:await store.pack(q.sfxOk),sfxNo:await store.pack(q.sfxNo)})));
       await store.save(clean,src?.id,src?.qs.length);
       share(clean);
-    }catch(err){alert('Chưa lưu được: '+err.message); btn.disabled=false}
+    }catch(err){alert('Chưa lưu được: '+err.message); btn.disabled=false; btn.textContent='Lưu và xuất Qz'}
   }
   draw();
 }
@@ -579,12 +602,10 @@ function beep(notes){
 const OK_SFX=[[523,659,784,1047],[587,880,1175],[440,554,659,880,1047]];
 const NO_SFX=[[280,200],[220,220,180],[360,300,240,180]];
 
-function playFeedbackSound(ok, z, q){
-  const custom=(ok?q.sfxOk:q.sfxNo) || (ok?z.globalAudioOk:z.globalAudioNo);
-  if(custom){
-    const a=new Audio(custom);
-    a.play().catch(()=>beep(ok?OK_SFX[0]:NO_SFX[0]));
-    return;
+async function playFeedbackSound(ok, z, q){
+  const ref=(ok?q.sfxOk:q.sfxNo) || (ok?z.globalAudioOk:z.globalAudioNo);
+  if(ref){
+    try{const a=new Audio(await store.unpack(ref)); await a.play(); return}catch{}
   }
   const idx=Number(ok?z.globalSfxOk:z.globalSfxNo)||0;
   beep((ok?OK_SFX:NO_SFX)[idx] || (ok?OK_SFX[0]:NO_SFX[0]));
@@ -669,7 +690,6 @@ async function play(id){
   }
   function end(){
     const pct=Math.round((score/z.qs.length)*100);
-    const localVids=mediaMem[id]?.endVids||z.endVids||[];
     let tier=0, msg='', trophy='';
     if(pct===100){tier=3; msg='TUYỆT ĐỐI! Bạn là bậc thầy!'; trophy='<div class="trophy">🏆</div>'; spawnFx('🏆,🎉,🎆,✨,⭐'); beep(OK_SFX[2]);}
     else if(pct>80){tier=3; msg='Xuất sắc! Điểm rất cao!'; spawnFx('🎆,🎉,✨,⭐'); beep(OK_SFX[2]);}
@@ -677,18 +697,19 @@ async function play(id){
     else if(pct>45){tier=1; msg='Khá tốt rồi, cố thêm chút nữa!'; spawnFx('😊,👍,✨'); beep(OK_SFX[0]);}
     else{tier=0; msg='Đừng nản nhé, thử lại nào!'; spawnFx('💪,❤️,🌱'); beep(NO_SFX[0]);}
 
-    const vidSrc=z.useCustomEnd?localVids[tier]:'';
+    const vref=z.useCustomEnd?(z.endVids||[])[tier]:'';
     view(wrap(`${trophy}<h1>${esc(me.av)} ${esc(me.name)}: ${score}/${z.qs.length} (${pct}%)</h1>
-    <p><b>${msg}</b></p>
-    ${vidSrc?`<video class="end-video" src="${esc(vidSrc)}" controls autoplay></video>`:''}
+    <p><b>${msg}</b></p><div id="vidBox">${vref?'Đang tải video…':''}</div>
     <button id="r">Chơi lại</button><button class="sub" id="h">Trang chủ</button>`),null,true);
     $('#r').onclick=()=>play(id); $('#h').onclick=home;
+    if(vref)store.unpack(vref).then(src=>{const b=$('#vidBox'); if(b&&src)b.innerHTML=`<video class="end-video" src="${esc(src)}" controls autoplay playsinline></video>`}).catch(()=>{const b=$('#vidBox'); if(b)b.textContent=''});
   }
   show();
 }
 
 /* ---------- Khởi động ---------- */
 try{if(CONFIG)await initCloud()}catch(e){alert('Lỗi kết nối Firebase: '+e.message); $('#warn').hidden=false}
+if(me){try{const q=await store.ensureId(me.qid); if(q!==me.qid){me.qid=q; localStorage.qzMe=JSON.stringify(me)}}catch{}}
 const linked=(new URLSearchParams(location.search).get('id')||'').toLowerCase();
 if(!me)setup(true); else linked?play(linked):home();
 </script>
